@@ -13,6 +13,7 @@ import { db } from "../../lib/db.js";
 import { elections, electionConfig, loadSnapshot, loadMeta, isLive } from "../../lib/results/store.js";
 import { loadTurnout, pollStage } from "../../lib/results/turnout.js";
 import ResultsStrip from "./results/ResultsStrip.js";
+import CountingNotice from "./results/CountingNotice.js";
 import "./results/results.css";
 
 // A story appears the moment you press APPROVE (the approval page empties the one-minute memory in lib/site-cache.js).
@@ -68,6 +69,24 @@ async function readerPoll() {
   }
 }
 
+// Before counting starts (and until the first figures arrive), the news page says when live updates will appear.
+async function countingNotice() {
+  try {
+    const now = Date.now();
+    for (const e of elections()) {
+      const cfg = await electionConfig(db, e.slug);
+      if (!cfg?.enabled || !cfg.window?.from) continue;
+      const from = Date.parse(cfg.window.from);
+      if (isLive(cfg, now)) {
+        if (!(await loadSnapshot(db, e.slug))) return { title: cfg.title, from: cfg.window.from, starting: true };
+      } else if (from > now && from - now < 48 * 3600 * 1000) {
+        return { title: cfg.title, from: cfg.window.from, starting: false };
+      }
+    }
+  } catch {}
+  return null;
+}
+
 // On counting day the live results panel goes to the very top of the news page (every language; the numbers are the same).
 async function liveCounting() {
   try {
@@ -90,7 +109,7 @@ async function liveCounting() {
 
 export default async function HomePage({ params }) {
   await initLang((await params).lang);
-  const [stories, articles, videos, mostRead, weather, poll, cricket, live, pinnedRaw, counting] = await Promise.all([
+  const [stories, articles, videos, mostRead, weather, poll, cricket, live, pinnedRaw, counting, notice] = await Promise.all([
     site.listStories({ status: "approved", limit: 100 }),
     site.listStories({ status: "approved", topic: ARTICLES, limit: 6 }),
     site.videos(4),
@@ -101,6 +120,7 @@ export default async function HomePage({ params }) {
     site.live(),
     site.pinned().catch(() => []), // stories the editor pinned (empty until the pin column exists)
     liveCounting(),
+    countingNotice(),
   ]);
 
   if (!stories.length) {
@@ -136,6 +156,7 @@ export default async function HomePage({ params }) {
       <h1 className="sr-only">{settings.siteName}: {settings.tagline}</h1>
 
       {counting && <ResultsStrip initial={counting.initial} endpoint={`/api/results/${counting.slug}`} href={href(`/results/${counting.slug}`)} />}
+      {!counting && notice && <CountingNotice title={notice.title} from={notice.from} starting={notice.starting} />}
       <LivePlayer live={live} />
       <WeatherStrip weather={weather} />
       <CricketBox match={cricket} />

@@ -8,7 +8,7 @@
       "enabled": false,
       "countingDate": "2 December 2026",
       "window": {
-        "from": "2026-12-02T06:00:00+05:30",
+        "from": "2026-12-02T00:00:00+05:30",
         "to": "2026-12-03T06:00:00+05:30"
       },
       "pollSeconds": 120,

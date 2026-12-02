@@ -15,17 +15,14 @@
       "expectedSeats": 345,
       "keyContests": [],
       "source": {
-        "type": "ulb-totals",
+        "type": "municipal",
         "base": "https://sec-results.tripura.gov.in",
-        "api": "/electionresultapi/v1/election/master/contestedconstituencies/all",
-        "constituencyType": "ULB",
+        "api": "/electionresultscheduler/dashboard/get-data",
         "keys": {
-          "results": "GP_Results_Summary",
-          "summary": "Dashboard_Page_Summary",
+          "results": "ULB_Results_Summary",
           "time": "Current_DateTime"
         },
-        "summarySection": "GP_Result",
-        "_note": "These keys are those of the TTAADC Village Committee portal. The municipal results portal may use other keys or another address: set them here or on /admin/results when it is published."
+        "_note": "Urban local body (municipal) results: every ward of every municipality, from the State Election Commission portal."
       },
       "social": {
         "enabled": true,

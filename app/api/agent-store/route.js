@@ -5,8 +5,9 @@ import { NextResponse } from "next/server";
 import { createLocalDb } from "../../../lib/db.js";
 import { createLocalHunterStore } from "../../../lib/hunter/store.js";
 import fs from "node:fs";
+import path from "node:path";
 import { decode, encode, isRemote, sameSecret } from "../../../lib/agent-store.js";
-import { hunterServerFile, storeFile } from "../../../lib/media-store.js";
+import { hunterServerFile, serverStoreFolder, storeFile } from "../../../lib/media-store.js";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -37,8 +38,17 @@ function readAll() {
   return { exported_at: new Date().toISOString(), store: join(storeFile()), hunter: join(hunterServerFile()) };
 }
 
+// The token: the AGENT_STORE_TOKEN setting, or else the file store/agent-token.txt in the server's store folder
+// (that folder survives new deploys, and the MilesWeb panel has no place for settings).
+function serverToken() {
+  if (process.env.AGENT_STORE_TOKEN) return process.env.AGENT_STORE_TOKEN.trim();
+  const folder = serverStoreFolder();
+  const file = folder ? path.join(folder, "agent-token.txt") : null;
+  return file && fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : "";
+}
+
 export async function POST(request) {
-  const token = (process.env.AGENT_STORE_TOKEN || "").trim();
+  const token = serverToken();
   if (!token || isRemote()) return reply(503, { ok: false, error: "The save service is not set up on this server." });
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), token)) return reply(403, { ok: false, error: "Not allowed." });

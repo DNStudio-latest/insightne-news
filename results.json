@@ -15,9 +15,10 @@
       "expectedSeats": 345,
       "keyContests": [],
       "source": {
-        "type": "sec-tripura",
+        "type": "ulb-totals",
         "base": "https://sec-results.tripura.gov.in",
-        "api": "/electionresultscheduler/dashboard/get-data",
+        "api": "/electionresultapi/v1/election/master/contestedconstituencies/all",
+        "constituencyType": "ULB",
         "keys": {
           "results": "GP_Results_Summary",
           "summary": "Dashboard_Page_Summary",

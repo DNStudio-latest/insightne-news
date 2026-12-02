@@ -5,6 +5,8 @@ name: Collect news
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "15 */3 * * *" # every 3 hours; saves on MilesWeb
 
 concurrency:
   group: collect-news
@@ -23,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run collect
         env:
+          AGENT_STORE_URL: https://www.insightnenews.in/api/agent-store
+          AGENT_STORE_TOKEN: ${{ secrets.AGENT_STORE_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

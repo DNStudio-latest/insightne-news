@@ -13,7 +13,9 @@ export async function GET(request, { params }) {
   const safe = new URL(sameSiteTarget(back, request.url));
   const { path } = splitLangPath(safe.pathname);
   safe.pathname = langPath(lang, path);
-  const res = NextResponse.redirect(safe);
+  // Redirect to a relative address: behind MilesWeb's proxy the server sees its own address (localhost:3000),
+  // so an absolute address built from request.url sends readers to localhost.
+  const res = new NextResponse(null, { status: 307, headers: { Location: safe.pathname + safe.search } });
   res.cookies.set("lang", lang, { path: "/", maxAge: 365 * 86400, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   return res;
 }

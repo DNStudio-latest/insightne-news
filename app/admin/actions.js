@@ -20,7 +20,7 @@ import { db } from "../../lib/db.js";
 import { hunterStore } from "../../lib/hunter/store.js";
 import { hasCheckMarks } from "../../lib/hunter/checks.js";
 import { settings, regions } from "../../lib/config.js";
-import { currentRole, currentUser, userForPassword, hashPassword, startSession, endSession } from "../../lib/auth.js";
+import { currentRole, currentUser, userForPassword, hashPassword, startSession, endSession, setPendingAdmin, hasPendingAdmin, clearPendingAdmin } from "../../lib/auth.js";
 import { SUB_EDITOR, REPORTER, isOwnOnly, publishesDirectly, staffTitle, canEditKokborok, editedByName } from "../../lib/staff.js";
 import { translationsAfterEdit } from "../../lib/languages.js";
 import { researchAndDraft } from "../../lib/research.js";
@@ -74,16 +74,31 @@ function editedFields(formData) {
   return { headline, summary, region, topic, headline_bn, summary_bn };
 }
 
+// Step 1: the password. Editors, sub-editors and reporters are signed in here. The admin (when ADMIN_TOTP_SECRET is set)
+// is sent on to step 2 for the 6-digit code from the authenticator app.
 export async function login(formData) {
   // After 10 tries from one address in 15 minutes there are no more guesses for a while.
   if (!(await rateLimit({ key: `login:${clientIp(await headers())}`, limit: 10, windowSec: 900 })).ok) redirect("/admin/login?limited=1");
   // A short pause makes guessing passwords slower.
   await new Promise((r) => setTimeout(r, 800));
   const user = await userForPassword(String(formData.get("password") || ""));
-  // Two-step sign-in for the admin (only when ADMIN_TOTP_SECRET is set): the 6-digit code from the authenticator app.
-  const secondStep = !user || user.role !== "admin" || !totpEnabled() || verifyTotp(process.env.ADMIN_TOTP_SECRET, formData.get("code"));
-  if (!user || !secondStep) redirect("/admin/login?wrong=1");
+  if (!user) redirect("/admin/login?wrong=1");
+  if (user.role === "admin" && totpEnabled()) {
+    await setPendingAdmin();
+    redirect("/admin/login?step=code");
+  }
   await startSession(user);
+  redirect("/admin");
+}
+
+// Step 2 (admin only): the 6-digit code. Needs the step-1 mark from a moment ago.
+export async function loginCode(formData) {
+  if (!(await rateLimit({ key: `logincode:${clientIp(await headers())}`, limit: 10, windowSec: 900 })).ok) redirect("/admin/login?limited=1");
+  await new Promise((r) => setTimeout(r, 800));
+  if (!(await hasPendingAdmin())) redirect("/admin/login?wrong=1");
+  if (!verifyTotp(process.env.ADMIN_TOTP_SECRET, formData.get("code"))) redirect("/admin/login?step=code&wrong=1");
+  await clearPendingAdmin();
+  await startSession({ role: "admin" });
   redirect("/admin");
 }
 

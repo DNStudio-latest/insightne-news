@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { settings } from "../lib/config.js";
-import { INDEXNOW_KEY, storyAddresses, submitToIndexNow, indexStoryNow } from "../lib/indexnow.js";
+import { INDEXNOW_KEY, storyAddresses, submitToIndexNow, indexStoryNow, indexNowOn } from "../lib/indexnow.js";
 
 const ok = () => new Response("", { status: 200 });
 const status = (code) => new Response("", { status: code });
@@ -43,28 +43,52 @@ test("a rejected request (400) is not retried and throws", async () => {
   assert.equal(calls, 1);
 });
 
-test("nothing is sent while INDEXNOW_ON is not 1", async () => {
-  const before = process.env.INDEXNOW_ON;
-  delete process.env.INDEXNOW_ON;
-  let calls = 0;
-  const fetchFn = async () => { calls++; return ok(); };
-  const result = await indexStoryNow({ slug: "a", status: "approved" }, { fetchFn });
-  if (before !== undefined) process.env.INDEXNOW_ON = before;
-  assert.equal(calls, 0);
-  assert.equal(result.skipped, true);
+// Runs fn with the given settings switch and INDEXNOW_ON value (undefined = not set), then puts both back.
+async function withSwitch({ enabled, env }, fn) {
+  const beforeEnv = process.env.INDEXNOW_ON;
+  const beforeSetting = settings.indexNow;
+  if (env === undefined) delete process.env.INDEXNOW_ON; else process.env.INDEXNOW_ON = env;
+  settings.indexNow = { enabled };
+  try {
+    await fn();
+  } finally {
+    if (beforeEnv === undefined) delete process.env.INDEXNOW_ON; else process.env.INDEXNOW_ON = beforeEnv;
+    settings.indexNow = beforeSetting;
+  }
+}
+
+test("the live settings.json has IndexNow switched on", () => {
+  assert.equal(indexNowOn(), process.env.INDEXNOW_ON === "0" ? false : true);
+});
+
+test("nothing is sent when the setting is off and INDEXNOW_ON is not set", async () => {
+  await withSwitch({ enabled: false, env: undefined }, async () => {
+    let calls = 0;
+    const result = await indexStoryNow({ slug: "a", status: "approved" }, { fetchFn: async () => { calls++; return ok(); } });
+    assert.equal(calls, 0);
+    assert.equal(result.skipped, true);
+  });
+});
+
+test("INDEXNOW_ON=0 turns it off even when the setting is on", async () => {
+  await withSwitch({ enabled: true, env: "0" }, async () => {
+    assert.equal(indexNowOn(), false);
+  });
+});
+
+test("INDEXNOW_ON=1 turns it on even when the setting is off", async () => {
+  await withSwitch({ enabled: false, env: "1" }, async () => {
+    assert.equal(indexNowOn(), true);
+  });
 });
 
 test("when switched on, only approved stories are sent", async () => {
-  const before = process.env.INDEXNOW_ON;
-  process.env.INDEXNOW_ON = "1";
-  let calls = 0;
-  const fetchFn = async () => { calls++; return ok(); };
-  try {
+  await withSwitch({ enabled: true, env: undefined }, async () => {
+    let calls = 0;
+    const fetchFn = async () => { calls++; return ok(); };
     await indexStoryNow({ slug: "a", status: "pending" }, { fetchFn });
     assert.equal(calls, 0);
     await indexStoryNow({ slug: "a", status: "approved" }, { fetchFn });
     assert.equal(calls, 1);
-  } finally {
-    if (before === undefined) delete process.env.INDEXNOW_ON; else process.env.INDEXNOW_ON = before;
-  }
+  });
 });

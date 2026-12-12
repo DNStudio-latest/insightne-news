@@ -123,6 +123,10 @@
     "_help": "Posting to your Bluesky account. Needs BLUESKY_HANDLE and BLUESKY_APP_PASSWORD (an app password made in Bluesky settings) in the server file. autoPost: \"originals\" = your own reports automatically; true = every story you approve; false = off.",
     "autoPost": true
   },
+  "indexNow": {
+    "_help": "Tells Bing and other IndexNow search engines about each newly published story, so they fetch it soon. Only the public story address is sent. enabled: true = send, false = off. Setting INDEXNOW_ON=0 on the server also turns it off.",
+    "enabled": true
+  },
   "instagram": {
     "_help": "Posting the news-card picture to the Instagram account linked to your Facebook page (same page key as Facebook, with Instagram permissions added). autoPost: \"originals\" = your own reports automatically; true = every story you approve; false = only with the POST TO INSTAGRAM button. enabled: false hides Instagram completely.",
     "enabled": true,

@@ -19,8 +19,10 @@ export const dynamic = "force-dynamic";
 const W = 1920;
 const H = 1080;
 const NAVY = "#0a2540";
-const YELLOW = "#ffd400";
-const RED = "#e53935";
+const DEEP = "#06152e"; // the darker navy of the bottom bar
+const YELLOW = "#ffd400"; // the website graphic only
+const RED = "#e11d2e";
+const SLANT = "skewX(-9deg)"; // the headline and tags lean forward, like a broadcast news graphic
 const LAYOUTS = ["bottom", "left", "right"];
 
 // The poster shapes: "wide" 16:9 (the default), "landscape" 1.91:1 (Facebook's standard picture), "portrait" 4:5 (the tallest
@@ -34,6 +36,16 @@ export const SHAPES = {
 };
 
 const font = (file) => readFile(path.join(process.cwd(), "assets", "fonts", file));
+
+// Facebook / Instagram poster fonts: Anton (tall condensed capitals) for the headline, Montserrat for everything else.
+async function posterFonts() {
+  const [head, semi, extra] = await Promise.all([font("Anton-Regular.ttf"), font("Montserrat-SemiBold.ttf"), font("Montserrat-ExtraBold.ttf")]);
+  return [
+    { name: "Head", data: head, weight: 400, style: "normal" },
+    { name: "Sans", data: semi, weight: 600, style: "normal" },
+    { name: "Sans", data: extra, weight: 800, style: "normal" },
+  ];
+}
 
 // The photo, cropped to 16:9 around its most striking part, with its brightness and contrast evened out and a little
 // sharper, as a JPEG data link, plus the best place for the text (layout). `layout` (optional) forces one.
@@ -122,53 +134,195 @@ async function webGraphic(story, sizeName, layoutName) {
   return new Response(webp, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" } });
 }
 
-// The stacked poster (portrait and square): photo on top with the place and date, brand and AI label on it, and a navy
-// panel below with the headline, one supporting line (and up to two key points when there is room), then the link.
+// ---- Facebook / Instagram poster pieces (broadcast news look: Anton headline leaning forward, red blocks, numbered points) ----
+
+const SHADOW = "0 3px 14px rgba(0,0,0,0.6)";
+
+// One headline word. The key words (figures, abbreviations, one main noun) sit on a red block.
+const PWord = ({ w, size }) => (
+  <div style={{ display: "flex", marginRight: size * 0.2, marginBottom: size * 0.05, padding: w.key ? `0 ${Math.round(size * 0.13)}px` : 0, background: w.key ? RED : "transparent", color: "#fff", transform: SLANT, lineHeight: 1.12 }}>{w.text}</div>
+);
+const joinKeys = (words) => words.reduce((out, w) => {
+  const last = out[out.length - 1];
+  if (last && last.key && w.key) last.text += ` ${w.text}`;
+  else out.push({ ...w });
+  return out;
+}, []);
+const PHeadline = ({ words, size }) => (
+  <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Head", fontSize: size, fontWeight: 400, textTransform: "uppercase", letterSpacing: size * 0.012, textShadow: SHADOW }}>
+    {joinKeys(words).map((w, i) => <PWord key={i} w={w} size={size} />)}
+  </div>
+);
+
+// "BREAKING NEWS" (red) only for a story marked breaking; every other story says "LATEST NEWS" (white).
+const NewsTag = ({ breaking, size }) => (
+  <div style={{ display: "flex", background: breaking ? RED : "#fff", color: breaking ? "#fff" : NAVY, fontFamily: "Sans", fontWeight: 800, fontSize: size, padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.8)}px`, letterSpacing: size * 0.08, transform: SLANT }}>{breaking ? "BREAKING NEWS" : "LATEST NEWS"}</div>
+);
+
+const Dateline = ({ text, size }) => (
+  <div style={{ display: "flex", alignItems: "center", fontFamily: "Sans", fontWeight: 800, fontSize: size, letterSpacing: size * 0.07, color: "#fff", textShadow: SHADOW }}>
+    <div style={{ display: "flex", width: size * 0.5, height: size * 0.5, background: RED, marginRight: size * 0.5 }} />
+    {text}
+  </div>
+);
+
+const Brand = ({ size }) => (
+  <div style={{ display: "flex", alignItems: "center", fontFamily: "Sans", fontWeight: 800, fontSize: size, color: "#fff", background: "rgba(6,21,46,0.88)", padding: `${Math.round(size * 0.12)}px ${Math.round(size * 0.3)}px` }}>
+    InsightNE
+    <div style={{ display: "flex", background: RED, marginLeft: size * 0.22, padding: `0 ${Math.round(size * 0.22)}px`, transform: SLANT }}>NEWS</div>
+  </div>
+);
+
+const AiLabel = ({ size }) => <div style={{ display: "flex", background: "rgba(0,0,0,0.65)", color: "#fff", fontFamily: "Sans", fontWeight: 800, fontSize: size, padding: `${Math.round(size * 0.25)}px ${Math.round(size * 0.6)}px`, letterSpacing: size * 0.1 }}>AI ILLUSTRATION</div>;
+
+// A numbered key point: a red circle with the number, then the sentence from the story.
+const PointRow = ({ n, text, size, first }) => (
+  <div style={{ display: "flex", alignItems: "flex-start", marginTop: first ? 0 : Math.round(size * 0.5) }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: size * 1.5, height: size * 1.5, borderRadius: size * 0.75, background: RED, color: "#fff", fontFamily: "Sans", fontWeight: 800, fontSize: size * 0.85, marginRight: size * 0.6, flexShrink: 0 }}>{n}</div>
+    <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 600, fontSize: size, lineHeight: 1.3, color: "#fff" }}>{text}</div>
+  </div>
+);
+
+// The panel of key points (bottom layout). `size` is the sentence size.
+const PointsPanel = ({ points, size, width }) => (
+  <div style={{ display: "flex", flexDirection: "column", width, background: "rgba(6,21,46,0.88)", borderTop: `8px solid ${RED}`, padding: `${Math.round(size * 0.9)}px ${Math.round(size * 1.1)}px` }}>
+    <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 800, fontSize: size * 0.9, color: "#fff", letterSpacing: size * 0.18, marginBottom: size * 0.7 }}>KEY POINTS</div>
+    {points.map((p, i) => <PointRow key={i} n={i + 1} text={p} size={size} first={i === 0} />)}
+  </div>
+);
+
+// The bar at the foot: a red arrow button, "READ THE FULL STORY" and the short link.
+const CtaBar = ({ w, h, link, size, pad }) => (
+  <div style={{ display: "flex", alignItems: "center", flexShrink: 0, width: w, height: h, background: DEEP, borderTop: `6px solid ${RED}`, padding: `0 ${pad}px`, fontFamily: "Sans", color: "#fff" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: h * 0.58, height: h * 0.58, borderRadius: h * 0.29, background: RED, marginRight: h * 0.28 }}>
+      <div style={{ display: "flex", width: h * 0.15, height: h * 0.15, borderTop: "5px solid #fff", borderRight: "5px solid #fff", transform: "rotate(45deg)", marginLeft: -h * 0.05 }} />
+    </div>
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <div style={{ display: "flex", fontWeight: 800, fontSize: size, letterSpacing: size * 0.06 }}>READ THE FULL STORY</div>
+      <div style={{ display: "flex", fontWeight: 600, fontSize: size * 0.72, color: "#c9d6e8", marginTop: 2 }}>{link}</div>
+    </div>
+  </div>
+);
+
+const shortLink = (story) => `${settings.siteUrl.replace(/^https?:\/\/(www\.)?/, "")}/s/${story.slug.split("-").pop()}`;
+
+// The stacked poster (portrait and square): photo on top with the tag and brand on it, a red place-and-date label on the
+// edge, and a navy panel below with the headline, one supporting line (and up to two numbered key points when there is
+// room), then the link bar.
 async function stackedPoster(story, c, shape, asJpeg) {
   const { w, h, photo: photoH } = shape;
-  const [sansBold, sans, prepared] = await Promise.all([font("noto-sans-latin-700-normal.woff"), font("noto-sans-latin-500-normal.woff"), preparedPhoto(pictureOf(story), w, photoH, { layout: "bottom" })]);
+  const [fonts, prepared] = await Promise.all([posterFonts(), preparedPhoto(pictureOf(story), w, photoH, { layout: "bottom" })]);
   if (!prepared) return new Response("The photo could not be loaded", { status: 502 });
   const ai = story.image_credit === AI_CREDIT;
-  const link = `${settings.siteUrl.replace(/^https?:\/\/(www\.)?/, "")}/s/${story.slug.split("-").pop()}`;
   const len = c.headline.length;
-  const size = Math.round((len <= 45 ? 84 : len <= 70 ? 72 : len <= 100 ? 62 : 52) * (w === h ? 0.92 : 1));
+  const square = w === h;
   const tall = h >= 1300;
-  const showSub = c.supporting && len <= 110;
-  const points = tall && len <= 60 ? c.points.slice(0, 2).filter((p) => p.length <= 90) : [];
+  const points = tall && len <= 50 ? c.points.slice(0, 2).filter((p) => p.length <= 90) : [];
+  const showSub = c.supporting && len <= (square ? 80 : 100);
+  const base = len <= 45 ? 112 : len <= 70 ? 94 : len <= 100 ? 78 : len <= 140 ? 64 : 54;
+  const size = Math.round(Math.min(base * (square ? 0.78 : 1), points.length ? 84 : 999));
+  const BAR = 108;
   const picture = new ImageResponse(
     (
-      <div style={{ width: w, height: h, display: "flex", flexDirection: "column", background: NAVY, fontFamily: "Sans", color: "#fff" }}>
+      <div style={{ width: w, height: h, display: "flex", flexDirection: "column", position: "relative", background: NAVY, fontFamily: "Sans", color: "#fff" }}>
         <div style={{ display: "flex", position: "relative", width: w, height: photoH }}>
           <img src={prepared.url} width={w} height={photoH} style={{ position: "absolute", left: 0, top: 0 }} />
-          <div style={{ position: "absolute", left: 0, top: 0, width: w, height: photoH, display: "flex", background: "linear-gradient(180deg, rgba(10,37,64,0.55) 0%, rgba(10,37,64,0) 24%)" }} />
-          <div style={{ position: "absolute", left: 40, top: 36, display: "flex", alignItems: "center" }}>
-            {c.breaking && <div style={{ display: "flex", background: RED, color: "#fff", fontSize: 26, fontWeight: 700, padding: "8px 18px", letterSpacing: 2, marginRight: 12 }}>BREAKING</div>}
-            <div style={{ display: "flex", background: YELLOW, color: NAVY, fontSize: 28, fontWeight: 700, padding: "8px 20px", letterSpacing: 1 }}>{c.dateline}</div>
-          </div>
-          <div style={{ position: "absolute", right: 40, top: 32, display: "flex", fontSize: 44, fontWeight: 700, textShadow: "0 2px 10px rgba(0,0,0,0.7)" }}>
-            InsightNE<span style={{ color: YELLOW, marginLeft: 12 }}>News</span>
-          </div>
-          {ai && <div style={{ position: "absolute", left: 40, top: 100, display: "flex", background: "rgba(0,0,0,0.65)", fontSize: 20, fontWeight: 700, padding: "5px 12px", letterSpacing: 2 }}>AI ILLUSTRATION</div>}
+          <div style={{ position: "absolute", left: 0, top: 0, width: w, height: photoH, display: "flex", background: "linear-gradient(180deg, rgba(6,21,46,0.7) 0%, rgba(6,21,46,0) 26%, rgba(6,21,46,0) 70%, rgba(10,37,64,0.85) 100%)" }} />
+          <div style={{ position: "absolute", left: 44, top: 40, display: "flex" }}><NewsTag breaking={c.breaking} size={30} /></div>
+          <div style={{ position: "absolute", right: 44, top: 38, display: "flex" }}><Brand size={42} /></div>
+          {ai && <div style={{ position: "absolute", left: 44, top: 108, display: "flex" }}><AiLabel size={20} /></div>}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1, padding: "10px 48px", borderTop: `8px solid ${YELLOW}` }}>
-          <HeadlineWords words={c.words} size={size} shadow="none" />
-          {showSub && <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: "#dbe7f3", marginTop: 20, lineHeight: 1.3 }}>{c.supporting}</div>}
-          {points.map((p, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "flex-start", marginTop: i ? 10 : 18 }}>
-              <div style={{ display: "flex", width: 12, height: 12, background: YELLOW, marginTop: 10, marginRight: 14, flexShrink: 0 }} />
-              <div style={{ display: "flex", fontSize: 26, fontWeight: 500, lineHeight: 1.3 }}>{p}</div>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1, overflow: "hidden", padding: "30px 52px 12px", borderTop: `10px solid ${RED}` }}>
+          <PHeadline words={c.words} size={size} />
+          {showSub && <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 600, fontSize: 30, color: "#dbe7f3", marginTop: 18, lineHeight: 1.3 }}>{c.supporting}</div>}
+          {points.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 22 }}>
+              {points.map((p, i) => <PointRow key={i} n={i + 1} text={p} size={26} first={i === 0} />)}
             </div>
-          ))}
+          )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 72, padding: "0 48px", background: YELLOW, color: NAVY, fontSize: 30, fontWeight: 700 }}>
-          <div style={{ display: "flex" }}>READ THE FULL STORY</div>
-          <div style={{ display: "flex" }}>{link}</div>
+        <CtaBar w={w} h={BAR} link={shortLink(story)} size={32} pad={48} />
+        {/* The place and date, on the edge between the photo and the panel */}
+        <div style={{ position: "absolute", left: 40, top: photoH - 30, display: "flex", background: RED, padding: "10px 30px", transform: SLANT }}>
+          <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 800, fontSize: 28, letterSpacing: 2, color: "#fff" }}>{c.dateline}</div>
         </div>
       </div>
     ),
-    { width: w, height: h, fonts: [{ name: "Sans", data: sansBold, weight: 700, style: "normal" }, { name: "Sans", data: sans, weight: 500, style: "normal" }], headers: { "Cache-Control": "no-store" } },
+    { width: w, height: h, fonts, headers: { "Cache-Control": "no-store" } },
   );
   if (!asJpeg) return picture;
+  const jpeg = await sharp(Buffer.from(await picture.arrayBuffer())).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+  return new Response(jpeg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" } });
+}
+
+// Sizes of the Anton headline on the wide shapes: along the bottom, and in a side column.
+const wideBottomSize = (len) => (len <= 45 ? 124 : len <= 70 ? 100 : len <= 100 ? 84 : len <= 140 ? 72 : 62);
+const wideSideSize = (len, hasPoints) => Math.round((len <= 45 ? 100 : len <= 70 ? 82 : len <= 100 ? 68 : 58) * (hasPoints ? 0.94 : 1));
+
+// The wide shapes (wide 16:9 and landscape 1.91:1): the text sits over the photo, on the clearer side (lib/poster-layout.js).
+export async function renderPoster(story, query) {
+  const c = posterContent(story);
+  const shapeName = SHAPES[query.get("shape")] ? query.get("shape") : "wide";
+  const SHAPE = SHAPES[shapeName];
+  if (SHAPE.stacked) return stackedPoster(story, c, SHAPE, query.get("format") === "jpg");
+  const W = SHAPE.w;
+  const H = SHAPE.h;
+  const [fonts, prepared] = await Promise.all([posterFonts(), preparedPhoto(pictureOf(story), W, H, { headlineLength: c.headline.length, layout: query.get("layout") })]);
+  if (!prepared) return new Response("The photo could not be loaded", { status: 502 });
+  const { url: photo, layout } = prepared;
+  const ai = story.image_credit === AI_CREDIT;
+  const link = shortLink(story);
+  const side = layout !== "bottom";
+  const STRIP = 108;
+  const len = c.headline.length;
+  const sidePoints = H >= 1080 ? c.points.slice(0, 3) : c.points.slice(0, 2);
+  const hasPoints = c.points.length > 0;
+
+  const picture = new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: "flex", position: "relative", background: NAVY, fontFamily: "Sans", color: "#fff" }}>
+        <img src={photo} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+        <div style={shade(layout, W, H, STRIP)} />
+        {/* Along the bottom the headline starts high on the photo, so the shade is made stronger there (pale skies) */}
+        {!side && <div style={{ position: "absolute", left: 0, top: Math.round(H * 0.2), width: W, height: Math.round(H * 0.5), display: "flex", background: "linear-gradient(180deg, rgba(6,21,46,0) 0%, rgba(6,21,46,0.6) 40%, rgba(6,21,46,0.88) 100%)" }} />}
+
+        {/* Top: tag and place/date (on the text side), brand (on the other side) */}
+        <div style={{ position: "absolute", [side ? layout : "left"]: 60, top: 44, display: "flex", alignItems: "center" }}>
+          <NewsTag breaking={c.breaking} size={34} />
+          <div style={{ display: "flex", marginLeft: 34 }}><Dateline text={c.dateline} size={30} /></div>
+        </div>
+        <div style={{ position: "absolute", [layout === "right" ? "left" : "right"]: 60, top: 40, display: "flex" }}><Brand size={58} /></div>
+        {ai && <div style={{ position: "absolute", [side ? layout : "left"]: 60, top: 124, display: "flex" }}><AiLabel size={22} /></div>}
+
+        {side ? (
+          /* Text on one side, the people on the other */
+          <div style={{ position: "absolute", top: 170, bottom: STRIP + 28, [layout]: 60, width: 860, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <PHeadline words={c.words} size={wideSideSize(len, sidePoints.length > 0)} />
+            {c.supporting && <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 600, fontSize: 30, color: "#dbe7f3", marginTop: 22, lineHeight: 1.3 }}>{c.supporting}</div>}
+            {sidePoints.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", marginTop: 24, borderTop: `5px solid ${RED}`, paddingTop: 20 }}>
+                {sidePoints.map((p, i) => <PointRow key={i} n={i + 1} text={p} size={25} first={i === 0} />)}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Text along the bottom, the people above it */
+          <div style={{ position: "absolute", left: 60, right: 60, bottom: STRIP + 28, display: "flex", alignItems: "flex-end" }}>
+            <div style={{ display: "flex", flexDirection: "column", width: hasPoints ? 1060 : 1780 }}>
+              <PHeadline words={c.words} size={wideBottomSize(len)} />
+              {c.supporting && <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 600, fontSize: 32, color: "#dbe7f3", marginTop: 24, lineHeight: 1.3 }}>{c.supporting}</div>}
+            </div>
+            {hasPoints && <div style={{ display: "flex", marginLeft: 56 }}><PointsPanel points={c.points} size={26} width={660} /></div>}
+          </div>
+        )}
+
+        {/* Bottom bar: where to read it */}
+        <div style={{ position: "absolute", left: 0, bottom: 0, display: "flex" }}><CtaBar w={W} h={STRIP} link={link} size={36} pad={60} /></div>
+      </div>
+    ),
+    { width: W, height: H, fonts, headers: { "Cache-Control": "no-store" } },
+  );
+  if (query.get("format") !== "jpg") return picture;
   const jpeg = await sharp(Buffer.from(await picture.arrayBuffer())).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
   return new Response(jpeg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" } });
 }
@@ -182,98 +336,5 @@ export async function GET(request, { params }) {
     // Only AI illustrations get text on them; a real photo is never changed.
     return story.image_credit === AI_CREDIT && settings.poster?.webGraphics !== false ? webGraphic(story, query.get("size"), query.get("layout")) : new Response("No graphic for this story", { status: 404 });
   }
-  const c = posterContent(story);
-  const shapeName = SHAPES[query.get("shape")] ? query.get("shape") : "wide";
-  const SHAPE = SHAPES[shapeName];
-  if (SHAPE.stacked) return stackedPoster(story, c, SHAPE, query.get("format") === "jpg");
-  // The wide shapes: the text is placed over the photo, on the clearer side (see lib/poster-layout.js).
-  const W = SHAPE.w;
-  const H = SHAPE.h;
-  const [sansBold, sans, prepared] = await Promise.all([font("noto-sans-latin-700-normal.woff"), font("noto-sans-latin-500-normal.woff"), preparedPhoto(pictureOf(story), W, H, { headlineLength: c.headline.length, layout: query.get("layout") })]);
-  if (!prepared) return new Response("The photo could not be loaded", { status: 502 });
-  const { url: photo, layout } = prepared;
-  const ai = story.image_credit === AI_CREDIT;
-  const site = settings.siteUrl.replace(/^https?:\/\/(www\.)?/, "");
-  const link = `${site}/s/${story.slug.split("-").pop()}`;
-  const hasPoints = c.points.length > 0;
-  const side = layout !== "bottom";
-  const STRIP = 84;
-  const bottomSize = headlineSize(c.headline);
-  const sSize = sideSize(c.headline, hasPoints);
-
-  const picture = new ImageResponse(
-    (
-      <div style={{ width: W, height: H, display: "flex", position: "relative", background: NAVY, fontFamily: "Sans", color: "#fff" }}>
-        <img src={photo} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
-        <div style={shade(layout, W, H, STRIP)} />
-
-        {/* Top: place and date (on the text side), brand (on the other side) */}
-        <div style={{ position: "absolute", [side ? layout : "left"]: 56, top: 44, display: "flex", alignItems: "center" }}>
-          {c.breaking && <div style={{ display: "flex", background: RED, color: "#fff", fontSize: 34, fontWeight: 700, padding: "10px 24px", letterSpacing: 3, marginRight: 18 }}>BREAKING</div>}
-          <div style={{ display: "flex", background: YELLOW, color: NAVY, fontSize: 34, fontWeight: 700, padding: "10px 26px", letterSpacing: 2 }}>{c.dateline}</div>
-        </div>
-        <div style={{ position: "absolute", [layout === "right" ? "left" : "right"]: 56, top: 38, display: "flex", fontSize: 62, fontWeight: 700, textShadow: "0 2px 12px rgba(0,0,0,0.7)" }}>
-          InsightNE<span style={{ color: YELLOW, marginLeft: 16 }}>News</span>
-        </div>
-        {ai && <div style={{ position: "absolute", [side ? layout : "left"]: 56, top: 122, display: "flex", background: "rgba(0,0,0,0.65)", fontSize: 24, fontWeight: 700, padding: "6px 14px", letterSpacing: 2 }}>AI ILLUSTRATION</div>}
-
-        {side ? (
-          /* Text on one side, the people on the other */
-          <div style={{ position: "absolute", top: 176, bottom: STRIP + 30, [layout]: 56, width: 900, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <div style={{ display: "flex", width: 150, height: 10, background: YELLOW, marginBottom: 22 }} />
-            <HeadlineWords words={c.words} size={sSize} />
-            {c.supporting && <div style={{ display: "flex", fontSize: 32, fontWeight: 500, color: "#dbe7f3", marginTop: 24, lineHeight: 1.3 }}>{c.supporting}</div>}
-            {hasPoints && (
-              <div style={{ display: "flex", flexDirection: "column", marginTop: 26, borderTop: `4px solid ${YELLOW}`, paddingTop: 18 }}>
-                {c.points.slice(0, 3).map((p, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "flex-start", marginTop: i ? 12 : 0 }}>
-                    <div style={{ display: "flex", width: 14, height: 14, background: YELLOW, marginTop: 11, marginRight: 14, flexShrink: 0 }} />
-                    <div style={{ display: "flex", fontSize: 27, fontWeight: 500, lineHeight: 1.3 }}>{p}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          /* Text along the bottom, the people above it */
-          <div style={{ position: "absolute", left: 56, right: 56, bottom: 120, display: "flex", alignItems: "flex-end" }}>
-            <div style={{ display: "flex", flexDirection: "column", width: hasPoints ? 1080 : 1700 }}>
-              <div style={{ display: "flex", width: 150, height: 10, background: YELLOW, marginBottom: 22 }} />
-              <HeadlineWords words={c.words} size={bottomSize} />
-              {c.supporting && <div style={{ display: "flex", fontSize: 34, fontWeight: 500, color: "#dbe7f3", marginTop: 26, lineHeight: 1.3 }}>{c.supporting}</div>}
-            </div>
-            {hasPoints && (
-              <div style={{ display: "flex", flexDirection: "column", width: 640, marginLeft: 60, background: "rgba(10,37,64,0.82)", borderTop: `8px solid ${YELLOW}`, padding: "26px 30px" }}>
-                <div style={{ display: "flex", fontSize: 28, fontWeight: 700, color: YELLOW, letterSpacing: 3, marginBottom: 14 }}>KEY POINTS</div>
-                {c.points.map((p, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "flex-start", marginTop: i ? 14 : 0 }}>
-                    <div style={{ display: "flex", width: 16, height: 16, background: YELLOW, marginTop: 11, marginRight: 16, flexShrink: 0 }} />
-                    <div style={{ display: "flex", fontSize: 28, fontWeight: 500, lineHeight: 1.3 }}>{p}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Bottom strip: where to read it */}
-        <div style={{ position: "absolute", left: 0, bottom: 0, width: W, height: STRIP, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 56px", background: YELLOW, color: NAVY, fontSize: 36, fontWeight: 700 }}>
-          <div style={{ display: "flex" }}>READ THE FULL STORY</div>
-          <div style={{ display: "flex" }}>{link}</div>
-        </div>
-      </div>
-    ),
-    {
-      width: W,
-      height: H,
-      fonts: [
-        { name: "Sans", data: sansBold, weight: 700, style: "normal" },
-        { name: "Sans", data: sans, weight: 500, style: "normal" },
-      ],
-      headers: { "Cache-Control": "no-store" },
-    },
-  );
-  if (query.get("format") !== "jpg") return picture;
-  const jpeg = await sharp(Buffer.from(await picture.arrayBuffer())).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
-  return new Response(jpeg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" } });
+  return renderPoster(story, query);
 }

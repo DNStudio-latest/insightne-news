@@ -1,0 +1,4 @@
+Fonts used by the news posters (app/poster/[slug]/route.js):
+- Anton (Anton-Regular.ttf): Copyright 2020 The Anton Project Authors, SIL Open Font License 1.1 (see OFL-Anton.txt).
+- Montserrat (Montserrat-SemiBold.ttf, Montserrat-ExtraBold.ttf): Copyright The Montserrat Project Authors, SIL Open Font License 1.1.
+- Noto Sans / Noto Serif: see OFL-LICENSE.txt.

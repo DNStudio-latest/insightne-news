@@ -723,3 +723,6 @@ main { padding: 20px 0 40px; }
 .ad-text { margin: 0; flex: 2 1 320px; color: #4a4638; font-size: 0.95rem; }
 .ad-btn { display: inline-block; padding: 9px 16px; border-radius: 6px; background: #1d4f91; color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .ad-btn:hover { background: #163d70; }
+.ad-items { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.ad-item { flex: 1 1 280px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; border: 1px solid #d8d2c4; border-radius: 8px; background: #fff; color: #1d1b16; }
+.ad-item span { font-size: 0.9rem; color: #4a4638; }

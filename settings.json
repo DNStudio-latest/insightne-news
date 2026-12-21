@@ -73,6 +73,13 @@
         "price": 199,
         "url": "https://testkart.in/_api/affiliate/visit?ref=BZd8UDE-nniYVPzgVkXtMfwi"
       }
+    ],
+    "tools": [
+      {
+        "title": "ElevenLabs",
+        "text": "AI voice and sound tool. We use it for the narration in some of our videos.",
+        "url": "https://try.elevenlabs.io/afj92b5ptes1"
+      }
     ]
   },
   "generalRegion": "Northeast",

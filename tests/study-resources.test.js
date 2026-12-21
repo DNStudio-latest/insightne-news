@@ -15,3 +15,11 @@ test("study resources: every item is complete and links to Testkart", () => {
     urls.add(it.url);
   }
 });
+
+// Tools we use (ElevenLabs): each needs a title, a plain description and an https link.
+test("study resources: every tool is complete", () => {
+  for (const t of settings.studyResources?.tools || []) {
+    assert.ok(t.title && t.text, `incomplete tool: ${JSON.stringify(t)}`);
+    assert.match(t.url, /^https:\/\/[\w.-]+\/[\w-]+$/, `bad link for ${t.title}`);
+  }
+});

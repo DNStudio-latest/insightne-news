@@ -38,6 +38,26 @@ export default function StudyResourcesPage() {
         ))}
       </ul>
       <p>Prices were checked on {block.checked}. They may change, so check the price on Testkart.</p>
+      {block.tools?.length ? (
+        <>
+          <h2>Tools we use</h2>
+          <p>
+            <strong>Affiliate links.</strong> If you sign up through a link below, {settings.siteName} may earn a reward.
+            It costs you nothing extra.
+          </p>
+          <ul>
+            {block.tools.map((tool) => (
+              <li key={tool.url}>
+                <strong>{tool.title}</strong>
+                <br />
+                {tool.text}
+                <br />
+                <a href={tool.url} target="_blank" rel="sponsored nofollow noopener">Visit {tool.title} (affiliate link)</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </InfoPage>
   );
 }

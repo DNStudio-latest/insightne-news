@@ -169,7 +169,7 @@
   },
   "autoPublish": {
     "_help": "News briefs from other sites go live WITHOUT your approval when enabled is true, the story scores minScore or more out of 10, it has a summary, and it is NOT marked NEEDS EXTRA CHECK (crime, violence, religion, communities, rumours, copied words). Everything else waits for you. Set enabled to false to approve everything yourself again.",
-    "enabled": true,
+    "enabled": false,
     "minScore": 8
   },
   "cricket": {

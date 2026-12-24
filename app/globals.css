@@ -285,6 +285,9 @@ main { padding: 20px 0 40px; }
 .subnav { background: var(--brand-soft); border-top: 1px solid var(--line); }
 .subnav .nav a { font-size: 0.86rem; padding: 6px 12px; }
 .subnav .nav a[aria-current="page"] { background: var(--brand); color: var(--card); }
+/* On computers all eight states fit in the row; "Sikkim" was cut off at the end. */
+@media (min-width: 1000px) { .subnav .nav { gap: 4px; } .subnav .nav a { font-size: 0.8rem; padding: 6px 8px; } }
+@media (min-width: 1200px) { .subnav .nav { gap: 10px; } .subnav .nav a { font-size: 0.86rem; padding: 6px 12px; } }
 .footer-cols ul { columns: 2; }
 
 /* Artwork colours for each state */

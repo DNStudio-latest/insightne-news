@@ -28,6 +28,8 @@ const nextConfig = {
   // The fonts used to draw the WhatsApp news-card pictures.
   outputFileTracingIncludes: { "/card/[slug]": ["./assets/fonts/**"] },
   experimental: {
+    // The site is built on the same small server that shows it to readers: use one processor, so the site stays up meanwhile.
+    cpus: 1,
     // Photos are made smaller in the browser before upload; this allows up to 4 MB just in case.
     serverActions: { bodySizeLimit: "4mb" },
   },

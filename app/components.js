@@ -356,7 +356,8 @@ const smallPicture = (s) => {
 };
 
 // Headlines, each with its time and (when it has one) a small photo.
-export function LatestList({ stories, title = "Latest", className = "" }) {
+// `phoneOnly`: ids of stories shown elsewhere on computers, so they are in this list on phones only.
+export function LatestList({ stories, title = "Latest", className = "", phoneOnly = [] }) {
   return (
     <aside className={`latest ${className}`}>
       <h3>{tr(title)}</h3>
@@ -364,7 +365,7 @@ export function LatestList({ stories, title = "Latest", className = "" }) {
         {stories.map((s) => {
           const picture = smallPicture(s);
           return (
-            <li key={s.id} className={picture ? "has-pic" : undefined}>
+            <li key={s.id} className={[picture && "has-pic", phoneOnly.includes(s.id) && "phone-only"].filter(Boolean).join(" ") || undefined}>
               <div>
                 <time dateTime={s.published_at}>{timeAgo(s.published_at)}</time>
                 <a className="h-link" href={storyUrl(s)}>{pick(s, "headline")}</a>

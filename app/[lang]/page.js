@@ -146,6 +146,10 @@ export default async function HomePage({ params }) {
   // More than are shown: on computers the column takes as many as fit beside the lead (see "columns end together" in globals.css).
   // Pinned stories of our own are here too, at their own time, so the newest story is always at the top.
   const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES && !underLead.includes(s)), pinnedOther)].slice(0, 9); // articles have their own column
+  // The stories under the lead are not shown there on phones, so on phones they are in the Latest list, at their own time.
+  const underIds = underLead.map((s) => s.id);
+  const latestIds = new Set([...latest.map((s) => s.id), ...underIds]);
+  const latestAll = [...pinnedOther, ...others.filter((s) => latestIds.has(s.id) && !pinnedOther.includes(s))];
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
   // Stories already shown higher up go last in the sections below, so readers meet new stories as they scroll.
   const shown = new Set([lead, ...pinned, ...underLead, ...latest.slice(0, 8)].map((s) => s.id));
@@ -186,7 +190,7 @@ export default async function HomePage({ params }) {
             </div>
           )}
         </div>
-        <LatestList stories={latest} />
+        <LatestList stories={latestAll} phoneOnly={underIds} />
         {hasSide && (
           <div className="front-side">
             <ArticlesList stories={articles.slice(0, showPopular ? 3 : 6)} />

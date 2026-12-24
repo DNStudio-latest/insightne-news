@@ -13,8 +13,8 @@ export async function generateMetadata({ params }) {
   const category = categoryFromSlug(slug);
   if (!category) return { title: "Not found" };
   return {
-    title: `${category} news`,
-    description: `Latest ${category} news from ${settings.siteName}.`,
+    title: category === "Articles" ? "Articles" : `${category} news`,
+    description: category === "Articles" ? `Latest articles from ${settings.siteName}.` : `Latest ${category} news from ${settings.siteName}.`,
     alternates: alternatesFor(lang, `/category/${slugify(category)}`),
   };
 }
@@ -27,7 +27,7 @@ export default async function CategoryPage({ params, searchParams }) {
   const page = Math.max(1, Number((await searchParams).page) || 1);
 
   const stories = await site.listStories({ status: "approved", ...sectionFilter(category), limit: PER_PAGE + 1, offset: (page - 1) * PER_PAGE });
-  const title = category === generalRegion ? tr(`All ${generalRegion}`) : `${tr(category)} ${tr("news")}`;
+  const title = category === generalRegion ? tr(`All ${generalRegion}`) : category === "Articles" ? tr("Articles") : `${tr(category)} ${tr("news")}`; // not "Articles news"
 
   return (
     <PageShell current={category}>

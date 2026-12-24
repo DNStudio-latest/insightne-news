@@ -844,3 +844,15 @@ main.container { padding-top: 18px; padding-bottom: 40px; }
 }
 /* On the dark footer the red of the name needs to be lighter. */
 .site-footer .logo span { color: #ee8a70; }
+
+/* "Add to favourites" on Google: beside the WhatsApp box on computers, under it on phones. */
+.g-fav { background: var(--brand-soft); border-color: #bfd6db; color: var(--text); }
+.g-fav a { background: #0f4c5c; }
+.g-fav a span { font-size: 1em; color: #ffd84d; }
+.wa-follow + .g-fav { margin-top: -10px; }
+@media (max-width: 599px) { .g-fav { flex-direction: column; align-items: flex-start; gap: 10px; } }
+@media (min-width: 1000px) {
+  .follow-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 20px; margin: 22px 0; }
+  .follow-row > .wa-follow { margin: 0; }
+}
+@media (prefers-color-scheme: dark) { .g-fav { border-color: #2f5058; } }

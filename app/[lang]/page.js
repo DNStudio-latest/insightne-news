@@ -2,7 +2,7 @@ import { site } from "../../lib/site-cache.js";
 import { settings, generalRegion, states, northeastRegions, widerRegions, topics, ARTICLES } from "../../lib/config.js";
 import { capitalsWeather } from "../../lib/weather.js";
 import { indiaMatch } from "../../lib/cricket.js";
-import { LivePlayer, CricketBox, WhatsAppFollow, WeatherStrip, PageShell, LeadStory, LatestList, ArticlesList, Card, CategoryBlock, StoryRow, StatesBoxes, SectionHead, StoryGrid, Videos, categoryUrl } from "../components.js";
+import { LivePlayer, CricketBox, WhatsAppFollow, GoogleFavourite, WeatherStrip, PageShell, LeadStory, LatestList, ArticlesList, Card, CategoryBlock, StoryRow, StatesBoxes, SectionHead, StoryGrid, Videos, categoryUrl } from "../components.js";
 import { LiveUpdates, PollBox } from "../client.js";
 import AdTestkart from "./AdTestkart.js";
 import { initLang, lang, href } from "../../lib/lang.js";
@@ -206,7 +206,10 @@ export default async function HomePage({ params }) {
 
       <AdTestkart />
 
-      <WhatsAppFollow />
+      <div className="follow-row">
+        <WhatsAppFollow />
+        <GoogleFavourite />
+      </div>
 
       {poll && <PollBox {...poll} />}
 

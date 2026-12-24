@@ -13,7 +13,7 @@ import { initLang, lang, pick, tr, isTranslated, href } from "../../../../lib/la
 import { alternatesFor, noindexUnlessTranslated } from "../../../../lib/seo.js";
 import { storyText } from "../../../../lib/languages.js";
 import { searchTitle, searchDescription } from "../../../../lib/seo-text.js";
-import { WhatsAppFollow, EmailSignup, PageShell, Kicker, Byline, LatestList, ShareButtons, StoryGrid, SectionHead, storyUrl, absoluteUrl } from "../../../components.js";
+import { WhatsAppFollow, GoogleFavourite, EmailSignup, PageShell, Kicker, Byline, LatestList, ShareButtons, StoryGrid, SectionHead, storyUrl, absoluteUrl } from "../../../components.js";
 
 // The website keeps each story page ready for a minute at a time (publishing or editing refreshes it at once).
 export const revalidate = 60;
@@ -201,6 +201,7 @@ export default async function StoryPage({ params }) {
           </p>
         )}
         <WhatsAppFollow />
+        <GoogleFavourite />
         <EmailSignup />
         <ViewCounter id={story.id} />
       </article>

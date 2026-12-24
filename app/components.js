@@ -588,6 +588,24 @@ export function WhatsAppFollow() {
   );
 }
 
+// Readers who add the site to their favourites in Google see its stories more often in Google's "Top Stories".
+// A plain link to Google's own page (their "deeplink" way), so no Google script runs on our pages.
+// https://developers.google.com/search/docs/appearance/preferred-sources
+export function GoogleFavourite() {
+  const domain = new URL(settings.siteUrl).hostname.replace(/^www\./, "");
+  return (
+    <aside className="wa-follow g-fav">
+      <div>
+        <strong>See us more often on Google</strong>
+        <span>Make {settings.siteName} a favourite in Google Search.</span>
+      </div>
+      <a href={`https://www.google.com/preferences/favorites?q=${domain}`} target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">★</span> Add to favourites
+      </a>
+    </aside>
+  );
+}
+
 export function ShareButtons({ story }) {
   const url = absoluteUrl(storyUrl(story));
   const text = encodeURIComponent(`${pick(story, "headline")} ${url}`);

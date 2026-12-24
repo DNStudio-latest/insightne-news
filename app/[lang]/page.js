@@ -144,7 +144,8 @@ export default async function HomePage({ params }) {
     .filter((s, i, all) => all.findIndex((x) => x.headline === s.headline) === i) // a story saved twice shows once
     .slice(0, 2);
   // More than are shown: on computers the column takes as many as fit beside the lead (see "columns end together" in globals.css).
-  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES && !underLead.includes(s)), pinned)].slice(0, 9); // articles have their own column
+  // Pinned stories of our own are here too, at their own time, so the newest story is always at the top.
+  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES && !underLead.includes(s)), pinnedOther)].slice(0, 9); // articles have their own column
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
   // Stories already shown higher up go last in the sections below, so readers meet new stories as they scroll.
   const shown = new Set([lead, ...pinned, ...underLead, ...latest.slice(0, 8)].map((s) => s.id));

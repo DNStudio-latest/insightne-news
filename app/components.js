@@ -79,7 +79,7 @@ export function StoryImage({ story, eager = false }) {
     if (story.image_credit !== AI_CREDIT) return img;
     // AI pictures are always labelled, so no reader mistakes them for a real photo.
     return (
-      <div className="ai-wrap">
+      <div className={graphic ? "ai-wrap ai-graphic" : "ai-wrap"}>
         {img}
         <span className="ai-label">{tr("AI illustration")}</span>
       </div>
@@ -441,6 +441,37 @@ export function CategoryBlock({ title, stories, href = categoryUrl(title) }) {
   );
 }
 
+// Up to four stories side by side, all the same height, so no column ends early. On phones: one large, the rest as small rows.
+export function StoryRow({ title, stories, href = categoryUrl(title) }) {
+  if (!stories.length) return null;
+  const row = stories.slice(0, 4);
+  return (
+    <section className="section">
+      <SectionHead title={title} href={href} />
+      <div className={`story-row row-${row.length}`}>
+        {row.map((s) => (
+          <Card key={s.id} story={s} showSummary={row.length < 3} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// The states shared out over three columns so that the columns come out as equal as they can (every way is tried; there are
+// at most eight states). The height of a box is worked out from its headlines, in pixels.
+function threeColumns(filled) {
+  const tall = filled.map(([, list]) => 72 + list.reduce((n, s) => n + 38 + 24 * Math.ceil(pick(s, "headline").length / 33), 0));
+  let best = null;
+  for (let n = 0; n < 3 ** filled.length; n++) {
+    const size = [0, 0, 0];
+    const place = filled.map((_, i) => Math.floor(n / 3 ** i) % 3);
+    place.forEach((c, i) => (size[c] += tall[i]));
+    const uneven = Math.max(...size) - Math.min(...size);
+    if (!best || uneven < best.uneven) best = { uneven, place };
+  }
+  return [0, 1, 2].map((c) => filled.filter((_, i) => best.place[i] === c)).filter((items) => items.length);
+}
+
 // A small box per state with its latest headlines (only states that have news).
 export function StatesBoxes({ storiesByState }) {
   const filled = storiesByState.filter(([, list]) => list.length);
@@ -449,7 +480,9 @@ export function StatesBoxes({ storiesByState }) {
     <section className="section">
       <SectionHead title="News from the states" href={categoryUrl(generalRegion)} />
       <div className="states-grid">
-        {filled.map(([state, list]) => (
+        {threeColumns(filled).map((column, i) => (
+          <div key={i} className="states-col">
+        {column.map(([state, list]) => (
           <div key={state} className="state-box">
             <h3>
               <a href={categoryUrl(state)}>{state}</a>
@@ -465,15 +498,17 @@ export function StatesBoxes({ storiesByState }) {
             </ul>
           </div>
         ))}
+          </div>
+        ))}
       </div>
     </section>
   );
 }
 
-export function StoryGrid({ stories, columns = 3 }) {
+export function StoryGrid({ stories, columns = 3, compact = false }) {
   if (!stories.length) return <div className="empty">No stories here yet. Please check back soon.</div>;
   return (
-    <div className={`grid grid-${columns}`}>
+    <div className={`grid grid-${columns}${compact ? " compact" : ""}`}>
       {stories.map((s) => (
         <Card key={s.id} story={s} />
       ))}

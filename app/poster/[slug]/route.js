@@ -11,7 +11,9 @@ import { db } from "../../../lib/db.js";
 import { settings } from "../../../lib/config.js";
 import { pictureOf } from "../../../lib/proof-shot.js";
 import { AI_CREDIT } from "../../../lib/images.js";
-import { posterContent, posterEligible } from "../../../lib/poster-text.js";
+import { posterContent, posterEligible, graphicUrl } from "../../../lib/poster-text.js";
+import { savedGraphic, drawLater } from "../../../lib/graphic-cache.js";
+import { smallPhotoUrl } from "../../../lib/photo-url.js";
 import { chooseLayout } from "../../../lib/poster-layout.js";
 
 export const dynamic = "force-dynamic";
@@ -103,8 +105,7 @@ async function webGraphic(story, sizeName, layoutName) {
   const original = pictureOf(story);
   const c = posterContent(story);
   const [sansBold, sans, prepared] = await Promise.all([font("noto-sans-latin-700-normal.woff"), font("noto-sans-latin-500-normal.woff"), preparedPhoto(original, w, h, { headlineLength: c.headline.length, layout: layoutName })]);
-  // If the graphic cannot be made, show the plain illustration (never a broken picture).
-  if (!prepared) return Response.redirect(new URL(original, settings.siteUrl), 307);
+  if (!prepared) return null; // the reader keeps seeing the plain illustration
   const { url: photo, layout } = prepared;
   const side = layout !== "bottom";
   const size = Math.round(L.max * (side ? 0.92 : 1) * (c.headline.length <= 40 ? 1 : c.headline.length <= 70 ? 0.86 : c.headline.length <= 100 ? 0.74 : 0.62));
@@ -129,9 +130,22 @@ async function webGraphic(story, sizeName, layoutName) {
     ),
     { width: w, height: h, fonts: [{ name: "Sans", data: sansBold, weight: 700, style: "normal" }, { name: "Sans", data: sans, weight: 500, style: "normal" }] },
   );
-  const webp = await sharp(Buffer.from(await picture.arrayBuffer())).webp({ quality: 84 }).toBuffer();
+  return sharp(Buffer.from(await picture.arrayBuffer())).webp({ quality: 84 }).toBuffer();
+}
+
+// The saved graphic if there is one. If not, the plain illustration straight away, while the graphic is drawn for next time.
+async function webGraphicResponse(story, query) {
+  const size = query.get("size") === "full" ? "full" : "card";
+  const layout = LAYOUTS.includes(query.get("layout")) ? query.get("layout") : null;
+  const version = new URL(graphicUrl(story, size), settings.siteUrl).searchParams.get("v");
+  const key = [story.slug, size, layout, version].filter(Boolean).join("-");
+  const saved = await savedGraphic(key);
   // The address carries a version (v=) that changes with the story, so the picture may be kept for a year.
-  return new Response(webp, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" } });
+  if (saved) return new Response(saved, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" } });
+  drawLater(key, () => webGraphic(story, size, layout));
+  const original = pictureOf(story);
+  const plain = (size === "card" && smallPhotoUrl(original)) || original;
+  return new Response(null, { status: 307, headers: { Location: new URL(plain, settings.siteUrl).toString(), "Cache-Control": "no-store" } });
 }
 
 // ---- Facebook / Instagram poster pieces (broadcast news look: Anton headline leaning forward, red blocks, numbered points) ----
@@ -334,7 +348,7 @@ export async function GET(request, { params }) {
   const query = new URL(request.url).searchParams;
   if (query.get("variant") === "web") {
     // Only AI illustrations get text on them; a real photo is never changed.
-    return story.image_credit === AI_CREDIT && settings.poster?.webGraphics !== false ? webGraphic(story, query.get("size"), query.get("layout")) : new Response("No graphic for this story", { status: 404 });
+    return story.image_credit === AI_CREDIT && settings.poster?.webGraphics !== false ? webGraphicResponse(story, query) : new Response("No graphic for this story", { status: 404 });
   }
   return renderPoster(story, query);
 }

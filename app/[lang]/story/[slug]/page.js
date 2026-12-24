@@ -83,7 +83,7 @@ export default async function StoryPage({ params }) {
     datePublished: story.published_at,
     dateModified: story.updated_at,
     mainEntityOfPage: absoluteUrl(storyUrl(story)),
-    ...(pictureOf(story) ? { image: [pictureOf(story)] } : {}),
+    ...(pictureOf(story) ? { image: [absoluteUrl(pictureOf(story))] } : {}),
     author: isOriginal ? { "@type": "Person", name: bylineName(story.author), url: `${settings.siteUrl}/author/${slugify(bylineName(story.author))}` } : { "@type": "Organization", name: settings.siteName },
     publisher: { "@type": "Organization", name: settings.siteName, url: settings.siteUrl, logo: { "@type": "ImageObject", url: `${settings.siteUrl}/icon`, width: 192, height: 192 } },
   };

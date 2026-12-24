@@ -641,17 +641,17 @@ main { padding: 20px 0 40px; }
   .card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(15, 76, 92, 0.12); }
 }
 
-/* 2. Sections and boxes fade up as you scroll to them. Browsers that cannot do this simply show them as before. */
+/* 2. Sections move up a little as you scroll to them. Browsers that cannot do this simply show them as before. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-    .section, .latest { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+    @keyframes rise-in { from { transform: translateY(18px); } to { transform: none; } } /* never see-through: a section must not look empty while scrolling */
+    .section { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
   }
 }
 
 /* 3. The lead photo eases in with a slight zoom when the page opens. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes lead-zoom { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
+  @keyframes lead-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
   .lead .img-link { overflow: hidden; border-radius: 10px; }
   .lead .img-link img { animation: lead-zoom 1.2s ease-out both; }
 }
@@ -716,12 +716,57 @@ main { padding: 20px 0 40px; }
   .front-side { border-left: 1px solid var(--line); padding-left: 20px; }
 }
 
+/* Columns end together. The big story sets the height; the lists beside it take as many whole headlines as fit, spread out
+   evenly. (A headline that does not fit wraps into a second column, which is cut off.) No gap, whatever the headlines are. */
+.latest li { width: 100%; }
+@media (max-width: 899px) { .front-top > .latest li:nth-child(n+7) { display: none; } }
+@media (max-width: 1099px) { .front-side .latest li:nth-child(n+4) { display: none; } }
+@media (min-width: 900px) {
+  .front-top > .latest { align-self: stretch; height: 0; min-height: 100%; display: flex; flex-direction: column; }
+  .front-top > .latest ol { flex: 1 1 0; min-height: 0; display: flex; flex-flow: column wrap; justify-content: space-between; align-content: flex-start; overflow: hidden; overflow: clip; }
+  .cat-block > .hl-list { height: 0; min-height: 100%; display: flex; flex-flow: column wrap; justify-content: space-between; align-content: flex-start; overflow: hidden; overflow: clip; }
+  .cat-block > .hl-list li { width: 100%; }
+}
+@media (min-width: 1100px) {
+  .front-top.with-side > .front-side { align-self: stretch; height: 0; min-height: 100%; display: flex; flex-direction: column; }
+  .front-side > .most-read, .front-side > .articles:last-child { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .front-side > .most-read ol, .front-side > .articles:last-child ol { flex: 1 1 0; min-height: 0; display: flex; flex-flow: column wrap; justify-content: space-between; align-content: flex-start; overflow: hidden; overflow: clip; }
+}
+
+/* A row of up to four stories. */
+.story-row { display: grid; gap: 14px 20px; }
+.story-row h3 { font-size: 1.05rem; }
+/* The label of an AI news graphic goes under the brand name, clear of the headline in the picture. */
+.ai-graphic .ai-label { left: auto; bottom: auto; right: 3%; top: 17%; }
+@media (max-width: 699px) {
+  :is(.story-row, .compact) .card:not(:first-child) { grid-template-columns: 118px 1fr; gap: 2px 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  :is(.story-row, .compact) .card:not(:first-child) .img-link { grid-row: 1 / 5; }
+  :is(.story-row, .compact) .card:not(:first-child) p { display: none; }
+  :is(.story-row, .compact) .card:not(:first-child) .ai-label { left: 3px; right: auto; top: auto; bottom: 3px; font-size: 0.6rem; padding: 2px 5px; }
+  .compact { grid-template-columns: 1fr; gap: 14px; }
+  .cat-block > .hl-list li:nth-child(n+5), .state-box li:nth-child(n+3) { display: none; }
+}
+@media (min-width: 700px) {
+  .story-row { grid-template-columns: 1fr 1fr; }
+  .story-row.row-1 { grid-template-columns: 1fr; }
+  .story-row.row-1 .card { grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .story-row.row-1 .img-link { grid-row: 1 / 6; }
+}
+@media (min-width: 980px) { .story-row.row-3 { grid-template-columns: repeat(3, 1fr); } .story-row.row-4 { grid-template-columns: repeat(4, 1fr); } }
+
 /* States: boxes of different lengths pack together instead of leaving empty space. */
 @media (min-width: 700px) {
   .states-grid { display: block; columns: 2; column-gap: 18px; }
   .states-grid > * { break-inside: avoid; margin-bottom: 18px; }
 }
-@media (min-width: 1000px) { .states-grid { columns: 3; } }
+.states-col { display: contents; }
+@media (min-width: 700px) and (max-width: 999px) { .state-box { break-inside: avoid; margin-bottom: 18px; } }
+@media (min-width: 1000px) { /* three columns that all end at the same line */
+  .states-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .states-grid > * { margin: 0; }
+  .states-col { display: flex; flex-direction: column; gap: 18px; }
+  .states-col > .state-box { flex: 1 0 auto; }
+}
 
 /* Story page: more news beside the article on computers, below it on phones and tablets. */
 .story-cols > .story-rail { margin: 30px auto 0; max-width: 740px; }

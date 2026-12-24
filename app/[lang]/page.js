@@ -2,7 +2,7 @@ import { site } from "../../lib/site-cache.js";
 import { settings, generalRegion, states, northeastRegions, widerRegions, topics, ARTICLES } from "../../lib/config.js";
 import { capitalsWeather } from "../../lib/weather.js";
 import { indiaMatch } from "../../lib/cricket.js";
-import { LivePlayer, CricketBox, WhatsAppFollow, WeatherStrip, PageShell, LeadStory, LatestList, ArticlesList, Card, CategoryBlock, StatesBoxes, SectionHead, StoryGrid, Videos, categoryUrl } from "../components.js";
+import { LivePlayer, CricketBox, WhatsAppFollow, WeatherStrip, PageShell, LeadStory, LatestList, ArticlesList, Card, CategoryBlock, StoryRow, StatesBoxes, SectionHead, StoryGrid, Videos, categoryUrl } from "../components.js";
 import { LiveUpdates, PollBox } from "../client.js";
 import AdTestkart from "./AdTestkart.js";
 import { initLang, lang, href } from "../../lib/lang.js";
@@ -113,7 +113,7 @@ export default async function HomePage({ params }) {
     site.listStories({ status: "approved", limit: 100 }),
     site.listStories({ status: "approved", topic: ARTICLES, limit: 6 }),
     site.videos(4),
-    site.mostRead(1, 5).catch(() => []),
+    site.mostRead(1, 15).catch(() => []),
     capitalsWeather(),
     readerPoll(),
     indiaMatch(),
@@ -137,15 +137,29 @@ export default async function HomePage({ params }) {
   const isOwn = (s) => s.kind === "original" && s.topic !== ARTICLES;
   const pinnedOwn = pinned.filter(isOwn); // pinned stories of our own go first in "InsightNE Originals"
   const pinnedOther = pinned.filter((s) => !isOwn(s)); // other pinned stories lead the Latest list
-  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES), pinned)].slice(0, 6); // articles have their own column
   const ownStories = withoutStories(others, pinned).filter(isOwn);
   // Under the lead: the newest stories written by our team, sub-editors first (not News Hunter or desk copy).
   const byPerson = ownStories.filter((s) => s.author && s.author !== settings.defaultAuthor);
   const underLead = [...byPerson.filter((s) => s.author_id), ...byPerson.filter((s) => !s.author_id)]
     .filter((s, i, all) => all.findIndex((x) => x.headline === s.headline) === i) // a story saved twice shows once
     .slice(0, 2);
-  const originals = [...pinnedOwn, ...ownStories.filter((s) => !underLead.includes(s))].slice(0, Math.max(6, pinnedOwn.length)); // six: two full rows of three
-  const hasSide = articles.length > 0 || mostRead.length >= 3;
+  // More than are shown: on computers the column takes as many as fit beside the lead (see "columns end together" in globals.css).
+  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES && !underLead.includes(s)), pinned)].slice(0, 9); // articles have their own column
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  // Stories already shown higher up go last in the sections below, so readers meet new stories as they scroll.
+  const shown = new Set([lead, ...underLead, ...latest.slice(0, 6)].map((s) => s.id));
+  const newFirst = (list, count) => {
+    const picked = [...list.filter((s) => !shown.has(s.id)), ...list.filter((s) => shown.has(s.id))].slice(0, count);
+    picked.forEach((s) => shown.add(s.id));
+    return picked;
+  };
+  const popular = mostRead.filter((s) => !shown.has(s.id) && new Date(s.published_at).toISOString() >= weekAgo).slice(0, 6); // no old news
+  const showPopular = popular.length >= 3 && underLead.length > 0;
+  if (showPopular) popular.slice(0, 3).forEach((s) => shown.add(s.id));
+  const originals = [...pinnedOwn, ...newFirst(ownStories.filter((s) => !underLead.includes(s)), 6)].slice(0, Math.max(6, pinnedOwn.length)); // six: two full rows of three
+  const hasSide = articles.length > 0 || showPopular;
+  const across = newFirst(acrossTheRegion(others.filter((s) => northeastRegions.includes(s.region) && !shown.has(s.id)), 9), 9);
+  const topicRows = topics.filter((t) => t !== ARTICLES).map((t) => [t, newFirst(others.filter((s) => s.topic === t), 4)]);
   const storiesByState = states.map((state) => [state, others.filter((s) => s.region === state).slice(0, 3)]);
 
   return (
@@ -174,8 +188,8 @@ export default async function HomePage({ params }) {
         <LatestList stories={latest} />
         {hasSide && (
           <div className="front-side">
-            <ArticlesList stories={articles.slice(0, 3)} />
-            {mostRead.length >= 3 && <LatestList stories={mostRead.slice(0, 4)} title="Most read today" className="most-read" />}
+            <ArticlesList stories={articles.slice(0, showPopular ? 3 : 6)} />
+            {showPopular && <LatestList stories={popular} title="Most read today" className="most-read" />}
           </div>
         )}
       </div>
@@ -185,7 +199,7 @@ export default async function HomePage({ params }) {
       {originals.length > 0 && (
         <section className="section">
           <SectionHead title="InsightNE Originals" href={href("/originals")} />
-          <StoryGrid stories={originals} columns={3} />
+          <StoryGrid stories={originals} columns={3} compact />
         </section>
       )}
 
@@ -195,19 +209,18 @@ export default async function HomePage({ params }) {
 
       {poll && <PollBox {...poll} />}
 
-
-      <CategoryBlock title={`Across the ${generalRegion}`} href={categoryUrl(generalRegion)} stories={acrossTheRegion(others.filter((s) => northeastRegions.includes(s.region)), 5)} />
+      <CategoryBlock title={`Across the ${generalRegion}`} href={categoryUrl(generalRegion)} stories={across} />
 
       <StatesBoxes storiesByState={storiesByState} />
 
       {widerRegions.map((r) => (
-        <CategoryBlock key={r} title={r} stories={others.filter((s) => s.region === r).slice(0, 5)} />
+        <StoryRow key={r} title={r} stories={others.filter((s) => s.region === r)} />
       ))}
 
       <Videos videos={videos} />
 
-      {topics.filter((t) => t !== ARTICLES).map((t) => (
-        <CategoryBlock key={t} title={t} stories={others.filter((s) => s.topic === t).slice(0, 5)} />
+      {topicRows.map(([t, list]) => (
+        <StoryRow key={t} title={t} stories={list} />
       ))}
     </PageShell>
   );

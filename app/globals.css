@@ -72,12 +72,13 @@ img { max-width: 100%; display: block; }
 .ticker .container { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
 .ticker-label { flex: none; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 4px; }
 .ticker-track { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.ticker-items { display: inline-flex; gap: 36px; white-space: nowrap; animation: ticker 60s linear infinite; padding-left: 100%; }
+.ticker-items { display: inline-flex; white-space: nowrap; animation: ticker 60s linear infinite; }
+.ticker-run { display: inline-flex; gap: 36px; padding-right: 36px; }
 .ticker-track:hover .ticker-items { animation-play-state: paused; }
 .ticker-items a { color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
 .ticker-items a::before { content: "●"; color: var(--accent); font-size: 0.6rem; margin-right: 10px; vertical-align: middle; }
-@keyframes ticker { to { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .ticker-items { animation: none; padding-left: 0; } .ticker-track { overflow-x: auto; } }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-items { animation: none; } .ticker-run[aria-hidden] { display: none; } .ticker-track { overflow-x: auto; } }
 
 /* ================= Story pieces ================= */
 main { padding: 20px 0 40px; }
@@ -765,7 +766,8 @@ main { padding: 20px 0 40px; }
   .states-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .states-grid > * { margin: 0; }
   .states-col { display: flex; flex-direction: column; gap: 18px; }
-  .states-col > .state-box { flex: 1 0 auto; }
+  .states-col > .state-box { flex-shrink: 0; display: flex; flex-direction: column; }
+  .states-col .hl-list { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
 }
 
 /* Story page: more news beside the article on computers, below it on phones and tablets. */

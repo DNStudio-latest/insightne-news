@@ -280,9 +280,14 @@ export function SiteHeader({ current, ticker = [], updatedAt, breaking, cricket,
           <div className="container">
             <span className="ticker-label">{tr("LATEST")}</span>
             <div className="ticker-track">
+              {/* The headlines twice in a row: the line is full from the first moment and never runs empty. */}
               <div className="ticker-items">
-                {ticker.map((s) => (
-                  <a key={s.id} href={storyUrl(s)}>{pick(s, "headline")}</a>
+                {[false, true].map((again) => (
+                  <span key={String(again)} className="ticker-run" aria-hidden={again || undefined}>
+                    {ticker.map((s) => (
+                      <a key={s.id} href={storyUrl(s)} tabIndex={again ? -1 : undefined}>{pick(s, "headline")}</a>
+                    ))}
+                  </span>
                 ))}
               </div>
             </div>
@@ -459,8 +464,11 @@ export function StoryRow({ title, stories, href = categoryUrl(title) }) {
 
 // The states shared out over three columns so that the columns come out as equal as they can (every way is tried; there are
 // at most eight states). The height of a box is worked out from its headlines, in pixels.
+// Three stories per state; a column that would end early gets more stories from its own states instead of empty space.
 function threeColumns(filled) {
-  const tall = filled.map(([, list]) => 72 + list.reduce((n, s) => n + 38 + 24 * Math.ceil(pick(s, "headline").length / 33), 0));
+  const lines = (s) => 38 + 24 * Math.ceil(pick(s, "headline").length / 33);
+  const count = filled.map(([, list]) => Math.min(3, list.length));
+  const tall = filled.map(([, list]) => 72 + list.slice(0, 3).reduce((n, s) => n + lines(s), 0));
   let best = null;
   for (let n = 0; n < 3 ** filled.length; n++) {
     const size = [0, 0, 0];
@@ -469,7 +477,12 @@ function threeColumns(filled) {
     const uneven = Math.max(...size) - Math.min(...size);
     if (!best || uneven < best.uneven) best = { uneven, place };
   }
-  return [0, 1, 2].map((c) => filled.filter((_, i) => best.place[i] === c)).filter((items) => items.length);
+  const height = (c) => tall.reduce((n, t, i) => n + (best.place[i] === c ? t : 0), 0);
+  const longest = Math.max(...[0, 1, 2].map(height));
+  for (const c of [0, 1, 2]) {
+    for (let i; (i = filled.findIndex(([, list], k) => best.place[k] === c && list[count[k]] && height(c) + lines(list[count[k]]) <= longest)) >= 0; count[i]++) tall[i] += lines(filled[i][1][count[i]]);
+  }
+  return [0, 1, 2].map((c) => filled.map(([state, list], i) => [state, list.slice(0, count[i])]).filter((_, i) => best.place[i] === c)).filter((items) => items.length);
 }
 
 // A small box per state with its latest headlines (only states that have news).
@@ -483,7 +496,7 @@ export function StatesBoxes({ storiesByState }) {
         {threeColumns(filled).map((column, i) => (
           <div key={i} className="states-col">
         {column.map(([state, list]) => (
-          <div key={state} className="state-box">
+          <div key={state} className="state-box" style={{ flexGrow: list.length > 1 ? (list.length - 1) * 1000 : 1 }}>
             <h3>
               <a href={categoryUrl(state)}>{state}</a>
               <a className="more" href={categoryUrl(state)}>{tr("More →")}</a>

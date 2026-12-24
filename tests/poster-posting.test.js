@@ -72,9 +72,10 @@ test("after publishing, a story is posted while under the limit and skipped, wit
   settings.poster.maxPerDay = 1;
   const db = memoryDb();
   await finishPublishing(db, "s1");
-  assert.equal(calls.length, 1, "first story is posted");
+  const posts = () => calls.filter((c) => String(c.url || c[0] || c).includes("graph.facebook.com")).length; // not the notice to search engines
+  assert.equal(posts(), 1, "first story is posted");
   await finishPublishing(db, "s1");
-  assert.equal(calls.length, 1, "second story is not posted: the limit of 1 is reached");
+  assert.equal(posts(), 1, "second story is not posted: the limit of 1 is reached");
   const log = await readSocialLog(db);
   assert.equal(log[0].network, "Facebook");
   assert.match(log[0].error, /Daily limit of 1/);

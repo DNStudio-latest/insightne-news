@@ -147,7 +147,7 @@ export default async function HomePage({ params }) {
   const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES && !underLead.includes(s)), pinned)].slice(0, 9); // articles have their own column
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
   // Stories already shown higher up go last in the sections below, so readers meet new stories as they scroll.
-  const shown = new Set([lead, ...underLead, ...latest.slice(0, 6)].map((s) => s.id));
+  const shown = new Set([lead, ...pinned, ...underLead, ...latest.slice(0, 6)].map((s) => s.id));
   const newFirst = (list, count) => {
     const picked = [...list.filter((s) => !shown.has(s.id)), ...list.filter((s) => shown.has(s.id))].slice(0, count);
     picked.forEach((s) => shown.add(s.id));
@@ -160,7 +160,7 @@ export default async function HomePage({ params }) {
   const hasSide = articles.length > 0 || showPopular;
   const across = newFirst(acrossTheRegion(others.filter((s) => northeastRegions.includes(s.region) && !shown.has(s.id)), 9), 9);
   const topicRows = topics.filter((t) => t !== ARTICLES).map((t) => [t, newFirst(others.filter((s) => s.topic === t), 4)]);
-  const storiesByState = states.map((state) => [state, others.filter((s) => s.region === state).slice(0, 3)]);
+  const storiesByState = states.map((state) => [state, others.filter((s) => s.region === state).slice(0, 6)]);
 
   return (
     <PageShell ticker={stories.slice(0, 10)} updatedAt={stories[0].published_at}>

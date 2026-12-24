@@ -8,7 +8,7 @@ import { pictureOf } from "../lib/proof-shot.js";
 import { responsiveImage, smallPhotoUrl } from "../lib/photo-url.js";
 import { usesGraphic, graphicUrl } from "../lib/poster-text.js";
 import { lang, pick, tr, href as langHref } from "../lib/lang.js";
-import { LangSwitch, AlertsButton, NewsletterSignup, LanguageWelcome, ListenBriefing, CookieNotice, ReaderChat } from "./client.js";
+import { LangSwitch, AlertsButton, NewsletterSignup, LanguageWelcome, ListenBriefing, CookieNotice, ReaderChat, ToolButton, BottomBar } from "./client.js";
 import { chatEnabled } from "../lib/reader-chat.js";
 import { topStories } from "../lib/top.js";
 import { newsletterReady } from "../lib/newsletter.js";
@@ -216,11 +216,13 @@ export function SiteHeader({ current, ticker = [], updatedAt, breaking, cricket,
           <span className="topbar-links">
             <LangSwitch current={lang()} label={tr("Language")} />
             <AlertsButton publicKey={pushPublicKey()} lang={lang()} labels={ALERT_LABELS[lang()] || ALERT_LABELS.en} />
-            <a href={langHref("/today")}>📰 {tr("Top 5 today")}</a>
+            <a href={langHref("/today")}>{tr("Top 5 today")}</a>
+            <ToolButton event="insightne:listen" className="tool-btn js-listen">{tr("Listen")}</ToolButton>
+            {chatEnabled() && <ToolButton event="insightne:chat" className="tool-btn">{tr("Ask")}</ToolButton>}
             {settings.whatsappChannelUrl && (
-              <a href={settings.whatsappChannelUrl} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+              <a href={settings.whatsappChannelUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>
             )}
-            <a className="yt-link" href={settings.youtubeUrl} target="_blank" rel="noopener noreferrer">▶ YouTube</a>
+            <a className="yt-link" href={settings.youtubeUrl} target="_blank" rel="noopener noreferrer">YouTube</a>
           </span>
         </div>
       </div>
@@ -238,6 +240,30 @@ export function SiteHeader({ current, ticker = [], updatedAt, breaking, cricket,
             <input id="q" name="q" type="search" placeholder={tr("Search news")} />
             <button type="submit">Search</button>
           </form>
+          <div className="phone-tools">
+            <a href={langHref("/search")} aria-label={tr("Search")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></svg>
+            </a>
+            <details className="phone-menu">
+              <summary aria-label={tr("Menu")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+              </summary>
+              <div className="phone-menu-box">
+                <p>{formatDay()}</p>
+                <AlertsButton publicKey={pushPublicKey()} lang={lang()} labels={ALERT_LABELS[lang()] || ALERT_LABELS.en} />
+                {settings.whatsappChannelUrl && (
+                  <a href={settings.whatsappChannelUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                )}
+                <a href={settings.youtubeUrl} target="_blank" rel="noopener noreferrer">YouTube</a>
+                <a href={langHref("/videos")}>{tr("Videos")}</a>
+                <a href={langHref("/live")}>{tr("Live TV")}</a>
+                <a href={langHref("/originals")}>{tr("Originals")}</a>
+                <a href={langHref("/tips")}>Send a news tip</a>
+                <a href={langHref("/about")}>About</a>
+                <a href={langHref("/contact")}>Contact</a>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
       <NavBar
@@ -305,10 +331,10 @@ export function Card({ story, showSummary = true }) {
   );
 }
 
-export function WeatherStrip({ weather }) {
+export function WeatherStrip({ weather, className = "" }) {
   if (!weather.length) return null;
   return (
-    <div className="weather" aria-label="Weather in the state capitals">
+    <div className={`weather ${className}`} aria-label="Weather in the state capitals">
       {weather.map((w) => (
         <span key={w.city} className="weather-item">
           {w.icon} <b>{w.names?.[lang()] || w.city}</b> {w.temp}°
@@ -318,17 +344,34 @@ export function WeatherStrip({ weather }) {
   );
 }
 
-export function LatestList({ stories, title = "Latest" }) {
+// Small pictures beside headlines are real photos only: an AI illustration must carry its label, which would not be readable here.
+const smallPicture = (s) => {
+  const picture = pictureOf(s);
+  return picture && !usesGraphic(s) && s.image_credit !== AI_CREDIT ? smallPhotoUrl(picture) || picture : null;
+};
+
+// Headlines, each with its time and (when it has one) a small photo.
+export function LatestList({ stories, title = "Latest", className = "" }) {
   return (
-    <aside className="latest">
+    <aside className={`latest ${className}`}>
       <h3>{tr(title)}</h3>
       <ol>
-        {stories.map((s) => (
-          <li key={s.id}>
-            <time dateTime={s.published_at}>{timeAgo(s.published_at)}</time>
-            <a className="h-link" href={storyUrl(s)}>{pick(s, "headline")}</a>
-          </li>
-        ))}
+        {stories.map((s) => {
+          const picture = smallPicture(s);
+          return (
+            <li key={s.id} className={picture ? "has-pic" : undefined}>
+              <div>
+                <time dateTime={s.published_at}>{timeAgo(s.published_at)}</time>
+                <a className="h-link" href={storyUrl(s)}>{pick(s, "headline")}</a>
+              </div>
+              {picture && (
+                <a href={storyUrl(s)} tabIndex={-1} aria-hidden="true">
+                  <img src={picture} alt="" loading="lazy" decoding="async" width={88} height={66} />
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </aside>
   );
@@ -629,6 +672,12 @@ export async function PageShell({ current, children, ticker, updatedAt }) {
       <CookieNotice current={lang()} />
       <TopBriefing />
       {chatEnabled() && <ReaderChat lang={lang()} labels={CHAT_LABELS[lang()]} />}
+      <BottomBar
+        homeHref={langHref("/")}
+        topHref={langHref("/today")}
+        chat={chatEnabled()}
+        labels={{ home: tr("Home"), top: tr("Top 5"), listen: tr("Listen"), ask: tr("Ask"), lang: tr("Language") }}
+      />
     </>
   );
 }

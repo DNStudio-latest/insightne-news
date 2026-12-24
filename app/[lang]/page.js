@@ -5,7 +5,6 @@ import { indiaMatch } from "../../lib/cricket.js";
 import { LivePlayer, CricketBox, WhatsAppFollow, WeatherStrip, PageShell, LeadStory, LatestList, ArticlesList, Card, CategoryBlock, StatesBoxes, SectionHead, StoryGrid, Videos, categoryUrl } from "../components.js";
 import { LiveUpdates, PollBox } from "../client.js";
 import AdTestkart from "./AdTestkart.js";
-import AdStudy from "./AdStudy.js";
 import { initLang, lang, href } from "../../lib/lang.js";
 import { alternatesFor } from "../../lib/seo.js";
 import { pictureOf } from "../../lib/proof-shot.js";
@@ -138,7 +137,7 @@ export default async function HomePage({ params }) {
   const isOwn = (s) => s.kind === "original" && s.topic !== ARTICLES;
   const pinnedOwn = pinned.filter(isOwn); // pinned stories of our own go first in "InsightNE Originals"
   const pinnedOther = pinned.filter((s) => !isOwn(s)); // other pinned stories lead the Latest list
-  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES), pinned)].slice(0, 8); // articles have their own column
+  const latest = [...pinnedOther, ...withoutStories(others.filter((s) => s.topic !== ARTICLES), pinned)].slice(0, 6); // articles have their own column
   const ownStories = withoutStories(others, pinned).filter(isOwn);
   // Under the lead: the newest stories written by our team, sub-editors first (not News Hunter or desk copy).
   const byPerson = ownStories.filter((s) => s.author && s.author !== settings.defaultAuthor);
@@ -158,7 +157,7 @@ export default async function HomePage({ params }) {
       {counting && <ResultsStrip initial={counting.initial} endpoint={`/api/results/${counting.slug}`} href={href(`/results/${counting.slug}`)} />}
       {!counting && notice && <CountingNotice title={notice.title} from={notice.from} starting={notice.starting} />}
       <LivePlayer live={live} />
-      <WeatherStrip weather={weather} />
+      <WeatherStrip weather={weather} className="on-computer" />
       <CricketBox match={cricket} />
 
       <div className={hasSide ? "front-top with-side" : "front-top"}>
@@ -175,14 +174,13 @@ export default async function HomePage({ params }) {
         <LatestList stories={latest} />
         {hasSide && (
           <div className="front-side">
-            <ArticlesList stories={articles} />
-            {mostRead.length >= 3 && <LatestList stories={mostRead} title="Most read today" />}
+            <ArticlesList stories={articles.slice(0, 3)} />
+            {mostRead.length >= 3 && <LatestList stories={mostRead.slice(0, 4)} title="Most read today" className="most-read" />}
           </div>
         )}
       </div>
 
-      <AdTestkart />
-      <AdStudy />
+      <WeatherStrip weather={weather} className="on-phone" />
 
       {originals.length > 0 && (
         <section className="section">
@@ -190,6 +188,8 @@ export default async function HomePage({ params }) {
           <StoryGrid stories={originals} columns={3} />
         </section>
       )}
+
+      <AdTestkart />
 
       <WhatsAppFollow />
 

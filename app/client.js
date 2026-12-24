@@ -287,8 +287,44 @@ export function NewsletterSignup({ lang = "en" }) {
   );
 }
 
+// Buttons that open the listen player, the question box or the language list. They sit in the bar at the bottom of
+// phones and in the top bar on computers, so nothing has to float over the news.
+export function ToolButton({ event, className, children }) {
+  return (
+    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(event))}>
+      {children}
+    </button>
+  );
+}
+
+const BAR_ICONS = {
+  home: <path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" />,
+  top: <path d="M4 6h16M4 12h16M4 18h10" />,
+  listen: <path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H4zM17 14h3v6h-3z" />,
+  ask: <path d="M4 5h16v11H9l-5 4z" />,
+  lang: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
+};
+const BarIcon = ({ name }) => <svg viewBox="0 0 24 24" aria-hidden="true">{BAR_ICONS[name]}</svg>;
+
+// Phones only: Home, Top 5, Listen, Ask and Language within reach of the thumb.
+export function BottomBar({ homeHref, topHref, labels, chat }) {
+  const [path, setPath] = useState("");
+  useEffect(() => setPath(window.location.pathname), []);
+  const here = (href) => (path === href ? "page" : undefined);
+  return (
+    <nav className={`bottom-bar${chat ? "" : " no-chat"}`} aria-label="Quick links">
+      <a href={homeHref} aria-current={here(homeHref)}><BarIcon name="home" />{labels.home}</a>
+      <a href={topHref} aria-current={here(topHref)}><BarIcon name="top" />{labels.top}</a>
+      <ToolButton event="insightne:listen" className="js-listen"><BarIcon name="listen" />{labels.listen}</ToolButton>
+      {chat && <ToolButton event="insightne:chat"><BarIcon name="ask" />{labels.ask}</ToolButton>}
+      <ToolButton event="insightne:lang"><BarIcon name="lang" />{labels.lang}</ToolButton>
+    </nav>
+  );
+}
+
 // First visit: a small card at the bottom of the screen that tells readers the site is in 5 languages.
-// Shown once per browser (until the reader picks a language or closes it). It never covers the whole page.
+// Shown once per browser (until the reader picks a language or closes it). It never covers the whole page, and it waits
+// for a page opened after the cookie choice, so a new reader never sees two boxes at once.
 const WELCOME = {
   en: "Read InsightNE News in your language",
   bn: "আপনার ভাষায় ইনসাইটএনই নিউজ পড়ুন",
@@ -301,7 +337,13 @@ export function LanguageWelcome({ current }) {
   const [show, setShow] = useState(false);
   const [suggested, setSuggested] = useState(null);
   useEffect(() => {
+    const open = () => setShow(true);
+    window.addEventListener("insightne:lang", open);
+    return () => window.removeEventListener("insightne:lang", open);
+  }, []);
+  useEffect(() => {
     try {
+      if (!localStorage.getItem("cookie-choice")) return;
       if (localStorage.getItem("lang-asked") || /(^|;\s*)lang=/.test(document.cookie)) return;
     } catch {
       return;
@@ -342,7 +384,7 @@ export function LanguageWelcome({ current }) {
           );
         })}
       </div>
-      <p className="lang-welcome-note">You can change this any time with the 🌐 button at the top.</p>
+      <p className="lang-welcome-note">You can change this any time with the 🌐 button.</p>
     </div>
   );
 }
@@ -380,7 +422,6 @@ export function ListenBriefing({ items, lang = "en", texts }) {
   const [current, setCurrent] = useState(-1);
   const [tip, setTip] = useState(false);
   const [mini, setMini] = useState(false);
-  const [closed, setClosed] = useState(false);
   // Where the reader moved the tab, as a share of the free space ({ fx: 0 = left edge … 1 = right edge, fy }); null = default spot.
   const [spot, setSpot] = useState(null);
   const boxRef = useRef(null);
@@ -388,6 +429,20 @@ export function ListenBriefing({ items, lang = "en", texts }) {
   const drag = useRef(null);
   const justDragged = useRef(false);
   const audioRef = useRef(null); // the ElevenLabs audio, while it plays
+  const tapRef = useRef(null); // what the Listen button in the bars does right now
+
+  // The Listen buttons are shown only when this browser can read aloud and there is news to read.
+  const ready = supported && items?.length > 0;
+  useEffect(() => {
+    if (!ready) return;
+    document.documentElement.dataset.listen = "1";
+    const onListen = () => tapRef.current?.();
+    window.addEventListener("insightne:listen", onListen);
+    return () => {
+      delete document.documentElement.dataset.listen;
+      window.removeEventListener("insightne:listen", onListen);
+    };
+  }, [ready]);
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
@@ -397,7 +452,6 @@ export function ListenBriefing({ items, lang = "en", texts }) {
       const saved = JSON.parse(localStorage.getItem("listen-spot") || "null");
       if (typeof saved?.fx === "number" && typeof saved?.fy === "number") setSpot(saved);
       setMini(localStorage.getItem("listen-mini") === "1");
-      setClosed(sessionStorage.getItem("listen-closed") === "1");
     } catch {}
     return () => {
       run.current.token += 1;
@@ -422,7 +476,7 @@ export function ListenBriefing({ items, lang = "en", texts }) {
     return () => window.removeEventListener("resize", place);
   });
 
-  if (!supported || !items?.length || closed) return null;
+  if (!ready) return null;
 
   // One sentence at a time; the next starts when the last one ends (reliable on iPhone and Android).
   function speakFrom(n, token) {
@@ -532,7 +586,7 @@ export function ListenBriefing({ items, lang = "en", texts }) {
     else play(run.current.index);
   };
   const shrink = (value) => (setMini(value), saveTo("localStorage", "listen-mini", value ? "1" : "0"));
-  const close = () => (stop(), setClosed(true), saveTo("sessionStorage", "listen-closed", "1"));
+  tapRef.current = onTap;
   // A tap that ends a drag is not a press.
   const tapped = (fn) => () => !justDragged.current && fn();
 
@@ -577,6 +631,7 @@ export function ListenBriefing({ items, lang = "en", texts }) {
     saveTo("localStorage", "listen-spot", JSON.stringify(next));
   };
 
+  if (state === "idle") return null; // the player appears only while it is reading or paused
   const side = !spot || spot.fx >= 0.999 ? "right" : spot.fx <= 0.001 ? "left" : "free";
   const label = state === "idle" ? texts.listen : state === "playing" ? texts.pause : texts.resume;
   const icon = <span className="listen-float-icon" aria-hidden="true">{state === "playing" ? "❚❚" : "▶"}</span>;
@@ -601,7 +656,6 @@ export function ListenBriefing({ items, lang = "en", texts }) {
               <button type="button" onClick={tapped(stop)} aria-label={texts.stop} title={texts.stop}>■</button>
             )}
             <button type="button" onClick={tapped(() => shrink(true))} aria-label="Make smaller" title="Make smaller">–</button>
-            <button type="button" onClick={tapped(close)} aria-label="Close" title="Close">✕</button>
           </div>
           <button type="button" className="listen-float-tab" onClick={tapped(onTap)} aria-label={label}>
             {icon}
@@ -619,11 +673,11 @@ export function ListenBriefing({ items, lang = "en", texts }) {
 // It does not block anything: the site uses only essential cookies today. When ads are switched on,
 // the reader's "Decline" choice is what ad code should check before loading non-essential cookies.
 const COOKIE_TEXT = {
-  en: { msg: "We use cookies to run this site and understand what readers like. You can accept or decline non-essential cookies.", ok: "Accept", no: "Decline", more: "Privacy policy" },
-  bn: { msg: "এই সাইট চালাতে এবং পাঠকরা কী পছন্দ করেন তা বুঝতে আমরা কুকি ব্যবহার করি। আপনি অ-আবশ্যকীয় কুকি গ্রহণ বা প্রত্যাখ্যান করতে পারেন।", ok: "গ্রহণ করুন", no: "প্রত্যাখ্যান", more: "গোপনীয়তা নীতি" },
-  hi: { msg: "यह साइट चलाने और पाठकों की पसंद समझने के लिए हम कुकीज़ का उपयोग करते हैं। आप गैर-आवश्यक कुकीज़ स्वीकार या अस्वीकार कर सकते हैं।", ok: "स्वीकार करें", no: "अस्वीकार करें", more: "गोपनीयता नीति" },
-  as: { msg: "এই ছাইট চলাবলৈ আৰু পাঠকে কি ভাল পায় বুজিবলৈ আমি কুকি ব্যৱহাৰ কৰোঁ। আপুনি অ-আৱশ্যকীয় কুকি গ্ৰহণ বা প্ৰত্যাখ্যান কৰিব পাৰে।", ok: "গ্ৰহণ", no: "প্ৰত্যাখ্যান", more: "গোপনীয়তা নীতি" },
-  ne: { msg: "यो साइट चलाउन र पाठकले के मन पराउँछन् बुझ्न हामी कुकिज प्रयोग गर्छौं। तपाईं गैर-आवश्यक कुकिज स्वीकार वा अस्वीकार गर्न सक्नुहुन्छ।", ok: "स्वीकार", no: "अस्वीकार", more: "गोपनीयता नीति" },
+  en: { msg: "We use cookies to run this site. You can decline non-essential ones.", ok: "Accept", no: "Decline", more: "Privacy policy" },
+  bn: { msg: "এই সাইট চালাতে আমরা কুকি ব্যবহার করি। আপনি অ-আবশ্যকীয় কুকি প্রত্যাখ্যান করতে পারেন।", ok: "গ্রহণ করুন", no: "প্রত্যাখ্যান", more: "গোপনীয়তা নীতি" },
+  hi: { msg: "यह साइट चलाने के लिए हम कुकीज़ का उपयोग करते हैं। आप गैर-आवश्यक कुकीज़ अस्वीकार कर सकते हैं।", ok: "स्वीकार करें", no: "अस्वीकार करें", more: "गोपनीयता नीति" },
+  as: { msg: "এই ছাইট চলাবলৈ আমি কুকি ব্যৱহাৰ কৰোঁ। আপুনি অ-আৱশ্যকীয় কুকি প্ৰত্যাখ্যান কৰিব পাৰে।", ok: "গ্ৰহণ", no: "প্ৰত্যাখ্যান", more: "গোপনীয়তা নীতি" },
+  ne: { msg: "यो साइट चलाउन हामी कुकिज प्रयोग गर्छौं। तपाईं गैर-आवश्यक कुकिज अस्वीकार गर्न सक्नुहुन्छ।", ok: "स्वीकार", no: "अस्वीकार", more: "गोपनीयता नीति" },
 };
 
 export function CookieNotice({ current = "en" }) {
@@ -644,7 +698,7 @@ export function CookieNotice({ current = "en" }) {
   return (
     <div className="cookie-notice" role="dialog" aria-label="Cookie notice">
       <p className="cookie-notice-text">
-        🍪 {t.msg} <a href="/privacy">{t.more}</a>
+        {t.msg} <a href="/privacy">{t.more}</a>
       </p>
       <div className="cookie-notice-actions">
         <button type="button" className="cookie-decline" onClick={() => decide("declined")}>{t.no}</button>
@@ -654,7 +708,7 @@ export function CookieNotice({ current = "en" }) {
   );
 }
 
-// 💬 "Ask InsightNE": a chat button in the bottom-right corner. Opens a small panel where readers ask questions;
+// "Ask InsightNE": the Ask button in the bars opens a small panel where readers ask questions;
 // answers come from /api/chat and use only stories published on this website. Nothing is stored: the
 // conversation disappears when the page is closed.
 export function ReaderChat({ lang = "en", labels = {} }) {
@@ -675,22 +729,10 @@ export function ReaderChat({ lang = "en", labels = {} }) {
   const [busy, setBusy] = useState(false);
   const endRef = useRef(null);
   const inputRef = useRef(null);
-  // The cookie notice (first visit) sits at the bottom of the screen; the button rides above it so it is never hidden.
-  const [lift, setLift] = useState(0);
-
   useEffect(() => {
-    const measure = () => {
-      const notice = document.querySelector(".cookie-notice");
-      setLift(notice ? Math.ceil(notice.getBoundingClientRect().height) + 8 : 0);
-    };
-    measure();
-    const watcher = new MutationObserver(measure);
-    watcher.observe(document.body, { childList: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      watcher.disconnect();
-      window.removeEventListener("resize", measure);
-    };
+    const show = () => setOpen(true);
+    window.addEventListener("insightne:chat", show);
+    return () => window.removeEventListener("insightne:chat", show);
   }, []);
 
   useEffect(() => {
@@ -730,13 +772,7 @@ export function ReaderChat({ lang = "en", labels = {} }) {
     }
   }
 
-  if (!open) {
-    return (
-      <button type="button" className="chat-open" style={lift ? { marginBottom: lift } : undefined} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <span aria-hidden="true">💬</span> {t.button}
-      </button>
-    );
-  }
+  if (!open) return null;
   return (
     <section className="chat-panel" role="dialog" aria-label={t.title}>
       <header className="chat-head">

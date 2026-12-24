@@ -14,7 +14,7 @@
   --warn: #a8441a;
   --danger: #b3261e;
   --radius: 12px;
-  --headline: var(--font-headline), var(--font-bn-sans), Arial, Helvetica, sans-serif;
+  --headline: var(--font-headline), var(--font-bn-serif), Georgia, "Times New Roman", serif;
   --sans: var(--font-sans), var(--font-bn-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -108,16 +108,6 @@ main { padding: 20px 0 40px; }
 @media (max-width: 899px) { .under-lead { display: none; } } /* on phones these stories are already in Latest, just below */
 @media (min-width: 900px) { .front-top { grid-template-columns: 2fr 1fr; } .front-side { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (min-width: 1100px) { .front-top.with-side { grid-template-columns: 2fr 1fr 1fr; } .front-side { grid-column: auto; grid-template-columns: 1fr; } }
-/* Equal columns: Latest (and the Articles / Most read column) are exactly as tall as the lead column, so the three
-   bottoms line up. Longer lists scroll inside their box instead of leaving empty space beside the lead. */
-@media (min-width: 900px) {
-  .front-top > .latest { align-self: stretch; contain: size; overflow-y: auto; scrollbar-width: thin; }
-}
-@media (min-width: 1100px) {
-  .front-top.with-side > .front-side { align-self: stretch; contain: size; display: flex; flex-direction: column; gap: 24px; }
-  .front-side > :last-child:not(.articles) { flex: 3 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; } /* Most read: 3 parts */
-  .front-side > .articles { flex: 2 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; } /* Articles: 2 parts, so Articles : Most read = 2 : 3 */
-}
 .articles h3 a { color: inherit; }
 .article-by { display: block; margin-top: 3px; font-size: 0.8rem; font-weight: 700; color: var(--accent); }
 .articles li { display: grid; grid-template-columns: 1fr 64px; gap: 10px; align-items: start; }
@@ -175,12 +165,6 @@ main { padding: 20px 0 40px; }
 .article h1 { font-family: var(--headline); font-size: clamp(1.7rem, 4.2vw, 2.5rem); line-height: 1.15; margin: 8px 0 12px; letter-spacing: -0.01em; }
 .standfirst { font-size: 1.15rem; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
 .article-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-.quick-facts { margin: 0 0 22px; padding: 12px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent, #c8553d); border-radius: 6px; background: var(--card, transparent); }
-.quick-facts h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; }
-.quick-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
-.quick-facts dl > div { display: contents; }
-.quick-facts dt { color: var(--muted); font-weight: 600; }
-.quick-facts dd { margin: 0; }
 .figure { margin: 0 0 22px; }
 .figure img { width: 100%; border-radius: 10px; }
 .figure figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
@@ -495,18 +479,13 @@ main { padding: 20px 0 40px; }
 .lang-welcome-note { margin: 0; font-size: 0.75rem; color: var(--muted); }
 .lang-welcome-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1rem; cursor: pointer; }
 
-/* Justified paragraphs, like a printed newspaper. Headlines, bylines and lists stay left-aligned.
-   Hyphenation stops long words from leaving wide gaps in narrow columns and on phones. */
+/* Paragraphs are left-aligned, so there are no wide gaps between words on phones. Very long words still break. */
 .article-body p,
 .article-body blockquote,
 .standfirst,
 .lead p:not(.byline),
 .card p,
 .page p {
-  text-align: justify;
-  text-justify: inter-word;
-  hyphens: auto;
-  -webkit-hyphens: auto;
   overflow-wrap: break-word;
 }
 
@@ -559,15 +538,6 @@ main { padding: 20px 0 40px; }
 .proof-shot .proof-note { font-weight: 500; margin: 8px 0 0; }
 .proof-shot img { width: 100%; max-height: 360px; object-fit: cover; object-position: top; border-radius: 6px; border: 1px solid var(--line); display: block; }
 
-/* Cookie notice: a small bar at the bottom. Shown once, until the reader accepts or declines. */
-.cookie-notice { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; margin: 0 auto; max-width: 720px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.22); padding: 12px 14px; }
-.cookie-notice-text { margin: 0; flex: 1 1 260px; font-size: 0.86rem; line-height: 1.45; }
-.cookie-notice-text a { color: var(--brand); font-weight: 600; }
-.cookie-notice-actions { display: flex; gap: 8px; flex: none; }
-.cookie-notice button { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 8px 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); }
-.cookie-decline { background: var(--card); color: var(--text); }
-.cookie-accept { background: var(--accent); color: #fff; border-color: var(--accent); }
-@media (max-width: 480px) { .cookie-notice-actions { flex: 1 1 100%; } .cookie-notice button { flex: 1; } }
 
 /* Admin AI checker (/admin/ai-check) */
 .aic textarea { font-weight: 400; }
@@ -690,9 +660,7 @@ main { padding: 20px 0 40px; }
 .masthead { border-bottom: 3px solid var(--accent); }
 .section-title::before { content: ""; flex: none; width: 5px; height: 1.1em; border-radius: 3px; background: var(--accent); }
 
-/* 💬 Ask InsightNE: chat button (bottom-right) and its panel. Full width on phones. */
-.chat-open { position: fixed; right: 16px; bottom: 16px; z-index: 45; display: inline-flex; align-items: center; gap: 6px; background: var(--brand); color: #fff; border: 0; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 800; font-size: 0.95rem; box-shadow: 0 8px 22px rgba(0,0,0,0.25); cursor: pointer; }
-.chat-open:hover, .chat-open:focus-visible { filter: brightness(1.12); }
+/* Ask InsightNE: the question box. Full width on phones. */
 .chat-panel { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: min(380px, calc(100% - 32px)); height: min(560px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.3); overflow: hidden; }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; background: var(--brand); color: #fff; }
 .chat-head button { background: transparent; color: inherit; border: 0; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; min-width: 36px; min-height: 36px; }
@@ -711,9 +679,9 @@ main { padding: 20px 0 40px; }
 .chat-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
 .chat-form button { font: inherit; font-weight: 700; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; cursor: pointer; }
 .chat-form button:disabled { opacity: 0.5; cursor: default; }
-@media (prefers-color-scheme: dark) { .chat-open, .chat-head, .chat-msg.user, .chat-form button { color: #0b2b33; } }
-@media (max-width: 520px) { .chat-panel { right: 0; bottom: 0; width: 100%; height: 100dvh; border-radius: 0; border: 0; } .chat-open { right: 12px; bottom: 12px; padding: 11px 15px; } }
-@media print { .chat-open, .chat-panel { display: none; } }
+@media (prefers-color-scheme: dark) { .chat-head, .chat-msg.user, .chat-form button { color: #0b2b33; } }
+@media (max-width: 520px) { .chat-panel { right: 0; bottom: 0; width: 100%; height: 100dvh; border-radius: 0; border: 0; } }
+@media print { .chat-panel { display: none; } }
 
 /* Advertisement box (Testkart). Labelled "Advertisement" so it is never mistaken for news. */
 .ad-box { position: relative; margin: 22px auto; max-width: 1200px; padding: 18px 20px 16px; border: 1px solid #d8d2c4; border-radius: 10px; background: #faf7ef; }
@@ -726,3 +694,98 @@ main { padding: 20px 0 40px; }
 .ad-items { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
 .ad-item { flex: 1 1 280px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; border: 1px solid #d8d2c4; border-radius: 8px; background: #fff; color: #1d1b16; }
 .ad-item span { font-size: 0.9rem; color: #4a4638; }
+
+/* ================= Layout of December 2026: one calm header, nothing floating over the news ================= */
+/* Headlines are serif; the logo and the small section names stay sans, so the two are easy to tell apart. */
+.logo { font-family: var(--font-logo), Roboto, Arial, sans-serif; }
+.section-title, .latest > h3, .ad-title, .state-box h3 { font-family: var(--sans); }
+.hl-list a.h-link { font-family: var(--headline); font-weight: 700; }
+.latest li a.h-link { font-family: var(--headline); font-weight: 700; font-size: 1.05rem; line-height: 1.27; }
+.lead h2 { font-size: clamp(1.65rem, 3.3vw, 2.55rem); }
+.article h1 { font-size: clamp(1.75rem, 4.2vw, 2.7rem); }
+.article-body { font-size: 1.14rem; line-height: 1.68; }
+
+/* Latest, Articles and Most read: plain columns with thin lines, as long as what is in them (no scrolling boxes). */
+.latest { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.latest li.has-pic { display: grid; grid-template-columns: 1fr 88px; gap: 12px; align-items: start; }
+.latest li img { width: 88px; height: 66px; object-fit: cover; border-radius: 6px; }
+.latest li:first-child { padding-top: 2px; }
+@media (min-width: 900px) { .front-top > .latest { border-left: 1px solid var(--line); padding-left: 20px; } }
+@media (min-width: 1100px) {
+  .front-top.with-side { grid-template-columns: 2fr 1.05fr 1fr; gap: 22px; }
+  .front-side { border-left: 1px solid var(--line); padding-left: 20px; }
+}
+
+/* States: boxes of different lengths pack together instead of leaving empty space. */
+@media (min-width: 700px) {
+  .states-grid { display: block; columns: 2; column-gap: 18px; }
+  .states-grid > * { break-inside: avoid; margin-bottom: 18px; }
+}
+@media (min-width: 1000px) { .states-grid { columns: 3; } }
+
+/* Story page: more news beside the article on computers, below it on phones and tablets. */
+.story-cols > .story-rail { margin: 30px auto 0; max-width: 740px; }
+.story-rail > h3 { padding-bottom: 6px; border-bottom: 3px solid var(--accent); }
+@media (min-width: 1100px) {
+  .story-cols { display: grid; grid-template-columns: minmax(0, 740px) 300px; gap: 56px; justify-content: center; align-items: start; }
+  .story-cols > .article { margin: 0; }
+  .story-cols > .story-rail { margin: 0; position: sticky; top: 70px; }
+}
+
+/* Listen and Ask on computers: links in the top bar. The Listen buttons show only when the browser can read aloud. */
+.tool-btn { font: inherit; font-weight: 600; color: #fff; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.topbar .tool-btn:hover, .topbar a:hover { text-decoration: underline; text-underline-offset: 3px; }
+html:not([data-listen]) .js-listen { display: none; }
+
+/* One slim cookie bar along the bottom, until the reader accepts or declines. */
+.cookie-notice { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 8px 16px; padding: 8px 16px; background: var(--brand-dark); color: #fff; }
+.cookie-notice-text { margin: 0; font-size: 0.85rem; line-height: 1.35; max-width: 640px; }
+.cookie-notice-text a { color: #fff; }
+.cookie-notice-actions { display: flex; gap: 8px; flex: none; }
+.cookie-notice button { font: inherit; font-size: 0.82rem; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff; }
+.cookie-notice button:hover { background: rgba(255, 255, 255, 0.14); }
+
+main.container { padding-top: 18px; padding-bottom: 40px; }
+.weather { margin: 0 0 16px; }
+@media (max-width: 1099px) { .more-below .section-head { display: none; } } /* the "More news" title is already just above */
+@media (max-width: 960px) { .topbar .updated, .topbar .yt-link { display: none; } }
+.topbar-links { align-items: center; }
+.tool-btn { line-height: inherit; }
+@media (min-width: 641px) {
+  .masthead .container { padding-top: 12px; padding-bottom: 10px; }
+  .masthead .logo { font-size: 2.7rem; }
+  .masthead .tagline { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+.phone-tools, .bottom-bar, .weather.on-phone { display: none; }
+
+@media (max-width: 640px) {
+  .topbar, .ticker, .masthead .tagline, .weather.on-computer { display: none; }
+  .weather.on-phone { display: flex; }
+  .masthead .container { display: flex; justify-content: space-between; padding-top: 9px; padding-bottom: 9px; }
+  .masthead .container > div { text-align: left; }
+  .logo { font-size: 1.55rem; }
+  .phone-tools { display: flex; align-items: center; gap: 4px; }
+  .phone-tools > a, .phone-menu > summary { display: grid; place-items: center; width: 42px; height: 42px; color: var(--text); cursor: pointer; list-style: none; }
+  .phone-menu > summary::-webkit-details-marker { display: none; }
+  .phone-tools > a { margin-right: 0; }
+  .phone-tools svg, .bottom-bar svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .phone-menu { position: relative; margin-right: -9px; }
+  .phone-menu-box { position: absolute; right: 9px; top: 46px; z-index: 30; width: 230px; display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24); padding: 8px 16px; }
+  .phone-menu-box p { margin: 6px 0; font-size: 0.82rem; color: var(--muted); }
+  .phone-menu-box a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.98rem; padding: 10px 0; border-top: 1px solid var(--line); }
+  .phone-menu-box .alerts-btn { justify-self: start; margin: 4px 0 10px; padding: 6px 14px; font-size: 0.88rem; color: #fff; background: var(--accent); border-color: var(--accent); }
+
+  main.container { padding-top: 14px; }
+  .lead .img-link { margin: -14px -16px 0; border-radius: 0; }
+  .lead .img-link .thumb, .lead .img-link .art { border-radius: 0; }
+
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .bottom-bar a, .bottom-bar button { display: grid; justify-items: center; align-content: center; gap: 2px; height: 56px; padding: 0; border: 0; background: transparent; color: var(--muted); font: 600 0.7rem/1.2 var(--sans); text-decoration: none; cursor: pointer; }
+  .bottom-bar a[aria-current="page"] { color: var(--accent); }
+  body { padding-bottom: calc(57px + env(safe-area-inset-bottom)); }
+  .cookie-notice { bottom: calc(57px + env(safe-area-inset-bottom)); gap: 10px; padding: 8px 12px; }
+  .cookie-notice-text { font-size: 0.78rem; }
+  .cookie-notice button { padding: 7px 11px; }
+  .lang-welcome { bottom: calc(69px + env(safe-area-inset-bottom)); }
+}
+@media print { .bottom-bar, .cookie-notice { display: none; } }

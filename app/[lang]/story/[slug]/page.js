@@ -13,8 +13,7 @@ import { initLang, lang, pick, tr, isTranslated, href } from "../../../../lib/la
 import { alternatesFor, noindexUnlessTranslated } from "../../../../lib/seo.js";
 import { storyText } from "../../../../lib/languages.js";
 import { searchTitle, searchDescription } from "../../../../lib/seo-text.js";
-import { quickFacts } from "../../../../lib/quick-facts.js";
-import { WhatsAppFollow, EmailSignup, PageShell, Kicker, Byline, ShareButtons, StoryGrid, SectionHead, storyUrl, absoluteUrl } from "../../../components.js";
+import { WhatsAppFollow, EmailSignup, PageShell, Kicker, Byline, LatestList, ShareButtons, StoryGrid, SectionHead, storyUrl, absoluteUrl } from "../../../components.js";
 
 // The website keeps each story page ready for a minute at a time (publishing or editing refreshes it at once).
 export const revalidate = 60;
@@ -61,7 +60,7 @@ export default async function StoryPage({ params }) {
   const story = await load(params);
   if (!story) notFound();
 
-  const related = relatedStories(story, await site.listStories({ status: "approved", limit: 80 }), 3);
+  const related = relatedStories(story, await site.listStories({ status: "approved", limit: 80 }), 7);
   const hubs = hubsForStory(story); // running-story topic pages this story belongs to (hubs.json)
   const sources = uniqueSources(story.sources);
   const isOriginal = story.kind === "original";
@@ -70,8 +69,9 @@ export default async function StoryPage({ params }) {
   const picture = pictureOf(story);
   const proof = proofShotOf(story);
   const gallery = photoGallery(story);
-  // A short box of facts already stored with the story, near the top of original reports (nothing is written for it).
-  const facts = isOriginal ? quickFacts(story, { sources, byline: bylineName(story.author), when: formatDate(story.published_at) }) : [];
+  // The four closest stories go beside the article on computers (below it on phones); the next three go under it.
+  const beside = related.slice(0, 4);
+  const below = related.slice(4);
 
   // Tells Google this is a news article (helps search and Google News).
   const jsonLd = {
@@ -90,6 +90,7 @@ export default async function StoryPage({ params }) {
 
   return (
     <PageShell current={story.topic || story.region}>
+      <div className={beside.length > 0 ? "story-cols" : undefined}>
       <article className="article">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
         <Kicker story={story} />
@@ -126,20 +127,6 @@ export default async function StoryPage({ params }) {
               </figcaption>
             )}
           </figure>
-        )}
-
-        {isOriginal && blocks.length > 0 && facts.length > 0 && (
-          <aside className="quick-facts" aria-label={tr("Quick facts")}>
-            <h2>{tr("Quick facts")}</h2>
-            <dl>
-              {facts.map((f) => (
-                <div key={f.label}>
-                  <dt>{tr(f.label)}</dt>
-                  <dd>{f.translate ? tr(f.value) : f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
         )}
 
         {blocks.length > 0 && (
@@ -217,16 +204,18 @@ export default async function StoryPage({ params }) {
         <EmailSignup />
         <ViewCounter id={story.id} />
       </article>
+      {beside.length > 0 && <LatestList stories={beside} title="More news" className="story-rail" />}
+      </div>
 
       {hubs.map((h) => (
         <p key={h.slug} className="note" style={{ marginTop: 28 }}>
           <a href={href(`/topic/${h.slug}`)}>{h.title}: all stories and key dates →</a>
         </p>
       ))}
-      {related.length > 0 && (
-        <section className="section" style={{ marginTop: 34 }}>
+      {below.length > 0 && (
+        <section className="section more-below" style={{ marginTop: 34 }}>
           <SectionHead title="More news" />
-          <StoryGrid stories={related} />
+          <StoryGrid stories={below} />
         </section>
       )}
     </PageShell>

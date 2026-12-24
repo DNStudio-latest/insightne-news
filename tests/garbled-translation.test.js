@@ -45,3 +45,24 @@ test("a number in another script is noticed too", () => {
   assert.equal(garbled("१५\u09EF ग्राम", "ne"), true);
   assert.equal(garbled("159 ग्राम, १५९ ग्राम", "ne"), false);
 });
+
+test("older published stories are repaired too, but only their garbled translations", async () => {
+  const ok = { headline: "खबर", summary: "सार" };
+  const full = (id, over = {}) => ({
+    id, headline: "H", summary: "S", headline_bn: "খবর", summary_bn: "সংক্ষেপ",
+    translations: { hi: ok, ne: ok, as: { headline: "খবৰ", summary: "সাৰাংশ" }, trp: { headline: "K", summary: "K" }, trpb: { headline: "ক", summary: "ক" }, ...over },
+  });
+  const all = Array.from({ length: 450 }, (_, i) => full(String(i)));
+  all[420] = full("420", { hi: { headline: "\u09B8िक्किम", summary: "सार" }, ne: undefined }); // Nepali was never made
+  all[430] = { ...full("430"), translations: {} }; // never translated: left alone
+  const db = {
+    listStories: async ({ status, limit, offset = 0 }) => (status === "approved" ? all.slice(offset, offset + limit) : []),
+    updateStory: async (id, f) => saved.push([id, f.translations.hi]),
+  };
+  const saved = [];
+  const asked = [];
+  const ai = { translate: async (s, codes) => (asked.push(codes), { hi: ok }) };
+  assert.equal(await fillMissingTranslations({ db, ai, log: () => {} }), 1);
+  assert.deepEqual(asked, [["hi"]]);
+  assert.deepEqual(saved, [["420", ok]]);
+});

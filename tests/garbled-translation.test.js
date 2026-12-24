@@ -74,3 +74,27 @@ test("English letters inside a word and a misspelt Tripura are noticed; English 
   assert.equal(garbled("त्रिपुराकी महिला BSFको L2 टोली, SKOCH पुरस्कार", "ne"), false);
   assert.equal(garbled("BSFৰ অভিযান ২০26 PM Modi", "as"), false);
 });
+
+test("when all languages together fail, they are asked for one at a time; not when the limit is used up", async () => {
+  const story = { id: "3", headline: "H", summary: "S", headline_bn: "খবর", summary_bn: "সংক্ষেপ", translations: { trp: { headline: "K", summary: "K" }, trpb: { headline: "ক", summary: "ক" }, as: { headline: "খবৰ", summary: "সাৰাংশ" } } };
+  const ok = { headline: "खबर", summary: "सार" };
+  const run = async (message) => {
+    const asked = [];
+    const saved = [];
+    const db = { listStories: async ({ status }) => (status === "approved" ? [story] : []), updateStory: async (id, f) => saved.push(f.translations) };
+    const ai = {
+      translate: async (s, codes) => {
+        asked.push(codes.join());
+        if (codes.length > 1 || codes[0] === "ne") throw new Error(message);
+        return { [codes[0]]: ok };
+      },
+    };
+    await fillMissingTranslations({ db, ai, log: () => {} });
+    return { asked, saved };
+  };
+  const bad = await run("The answer was not JSON.");
+  assert.deepEqual(bad.asked, ["hi,ne", "hi", "ne"]);
+  assert.deepEqual(bad.saved, [{ ...story.translations, hi: ok }]);
+  const limit = await run("Gemini error 429: the free daily limit is used up");
+  assert.deepEqual(limit, { asked: ["hi,ne"], saved: [] });
+});

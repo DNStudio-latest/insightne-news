@@ -20,3 +20,28 @@ test("a garbled translation is not saved, the good one is", async () => {
   await fillMissingTranslations({ db, ai, log: () => {} });
   assert.deepEqual(saved, [{ translations: { hi: { headline: "खबर", summary: "सार" } } }]);
 });
+
+test("a garbled translation saved earlier is asked for again and replaced; good ones and Kokborok stay", async () => {
+  const good = { headline: "खबर", summary: "सार" };
+  const trp = { headline: "Kok \u0995", summary: "Kok" };
+  const story = {
+    id: "2", headline: "H", summary: "S", headline_bn: "খবর", summary_bn: "সংক্ষেপ",
+    translations: { hi: { headline: "\u09B8िक्किम", summary: "सार" }, ne: good, as: { headline: "খবৰ", summary: "সাৰাংশ" }, trp, trpb: trp },
+  };
+  const asked = [];
+  const saved = [];
+  const db = { listStories: async ({ status }) => (status === "approved" ? [story] : []), updateStory: async (id, f) => saved.push(f) };
+  let answer = { hi: { headline: "\u09B8िक्किम", summary: "सार" } };
+  const ai = { translate: async (s, codes) => (asked.push(codes), answer) };
+  await fillMissingTranslations({ db, ai, log: () => {} });
+  assert.deepEqual(saved, [], "a second garbled answer is not saved");
+  answer = { hi: { headline: "सिक्किम", summary: "सार" } };
+  await fillMissingTranslations({ db, ai, log: () => {} });
+  assert.deepEqual(asked, [["hi"], ["hi"]]);
+  assert.deepEqual(saved, [{ translations: { ...story.translations, hi: answer.hi } }]);
+});
+
+test("a number in another script is noticed too", () => {
+  assert.equal(garbled("१५\u09EF ग्राम", "ne"), true);
+  assert.equal(garbled("159 ग्राम, १५९ ग्राम", "ne"), false);
+});

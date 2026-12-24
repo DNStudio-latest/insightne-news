@@ -66,3 +66,11 @@ test("older published stories are repaired too, but only their garbled translati
   assert.deepEqual(asked, [["hi"]]);
   assert.deepEqual(saved, [["420", ok]]);
 });
+
+test("English letters inside a word and a misspelt Tripura are noticed; English names with an ending are fine", () => {
+  assert.equal(garbled("৮০ হাজাৰ গanja গছ", "as"), true);
+  assert.equal(garbled("खawzawl में सप्ताह", "hi"), true);
+  assert.equal(garbled("त्रिपूरकी महिला", "ne"), true);
+  assert.equal(garbled("त्रिपुराकी महिला BSFको L2 टोली, SKOCH पुरस्कार", "ne"), false);
+  assert.equal(garbled("BSFৰ অভিযান ২০26 PM Modi", "as"), false);
+});

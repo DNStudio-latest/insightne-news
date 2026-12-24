@@ -8,7 +8,7 @@
   --brand: #0f4c5c;
   --brand-dark: #0a3540;
   --brand-soft: #e3eef0;
-  --accent: #c8553d;
+  --accent: #b94a33; /* dark enough for small red text on the page colour */
   --ok: #1e7b45;
   --warn-bg: #fff1e6;
   --warn: #a8441a;
@@ -179,7 +179,7 @@ main { padding: 20px 0 40px; }
 .read-full { display: inline-block; background: var(--brand); color: var(--card) !important; text-decoration: none; font-weight: 800; padding: 10px 16px; border-radius: 999px; }
 .share { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .share a, .share button { font: inherit; font-size: 0.82rem; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; cursor: pointer; }
-.share .wa { background: #25d366; border-color: #25d366; color: #fff; }
+.share .wa { background: #14804a; border-color: #14804a; color: #fff; }
 .share .fb { background: #1877f2; border-color: #1877f2; color: #fff; }
 .share .x { background: #111; border-color: #111; color: #fff; }
 .note { font-size: 0.85rem; color: var(--muted); }
@@ -325,14 +325,14 @@ main { padding: 20px 0 40px; }
 .wa-follow { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #e7f8ee; border: 1px solid #b9ebcd; border-radius: var(--radius); padding: 14px 16px; margin: 22px 0; color: #10331f; }
 .wa-follow strong { display: block; }
 .wa-follow span { font-size: 0.88rem; }
-.wa-follow a { background: #25d366; color: #fff; text-decoration: none; font-weight: 800; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
+.wa-follow a { background: #14804a; color: #fff; text-decoration: none; font-weight: 800; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .wa-follow { background: #12291c; border-color: #1f4d33; color: #d6f5e3; } }
 .top5 { list-style: none; padding: 0; margin: 0 0 20px; counter-reset: top5; }
 .top5 li { counter-increment: top5; display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
 .top5 li::before { content: counter(top5); font-family: var(--headline); font-size: 1.8rem; font-weight: 700; color: var(--accent); line-height: 1; }
 .top5 h2 { font-family: var(--headline); font-size: 1.1rem; margin: 0 0 4px; }
 .top5 p { margin: 0; color: var(--muted); font-size: 0.93rem; }
-.wa-share { display: inline-block; background: #25d366; color: #fff !important; text-decoration: none; font-weight: 800; padding: 12px 20px; border-radius: 999px; }
+.wa-share { display: inline-block; background: #14804a; color: #fff !important; text-decoration: none; font-weight: 800; padding: 12px 20px; border-radius: 999px; }
 .wa-copy { font: inherit; font-weight: 800; border: 0; cursor: pointer; background: var(--brand-dark); margin-top: 10px; }
 .top5 ~ .wa-share { display: block; width: 100%; max-width: 420px; text-align: center; box-sizing: border-box; }
 .bn-fields { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 10px; }
@@ -686,7 +686,7 @@ main { padding: 20px 0 40px; }
 
 /* Advertisement box (Testkart). Labelled "Advertisement" so it is never mistaken for news. */
 .ad-box { position: relative; margin: 22px auto; max-width: 1200px; padding: 18px 20px 16px; border: 1px solid #d8d2c4; border-radius: 10px; background: #faf7ef; }
-.ad-label { position: absolute; top: 6px; right: 12px; font-size: 11px; letter-spacing: 0.04em; color: #7a7466; }
+.ad-label { position: absolute; top: 6px; right: 12px; font-size: 11px; letter-spacing: 0.04em; color: #6b6558; }
 .ad-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .ad-title { margin: 0; font-size: 1.15rem; flex: 1 1 320px; color: #1d1b16; }
 .ad-text { margin: 0; flex: 2 1 320px; color: #4a4638; font-size: 0.95rem; }
@@ -836,3 +836,11 @@ main.container { padding-top: 18px; padding-bottom: 40px; }
   .lang-welcome { bottom: calc(69px + env(safe-area-inset-bottom)); }
 }
 @media print { .bottom-bar, .cookie-notice { display: none; } }
+
+/* Small links are at least 24px high on phones, so a thumb hits the right one. */
+@media (max-width: 899px) {
+  a.kicker, .kicker a, .section-head a.more, .state-box h3 .more { display: inline-flex; align-items: center; min-height: 24px; }
+  .site-footer .footer-links a { display: inline-flex; align-items: center; min-height: 28px; }
+}
+/* On the dark footer the red of the name needs to be lighter. */
+.site-footer .logo span { color: #ee8a70; }
